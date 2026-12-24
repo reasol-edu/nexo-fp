@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>v2.24.0</strong> &nbsp;·&nbsp;
+  <strong>v2.25.0</strong> &nbsp;·&nbsp;
   <a href="https://reasol-edu.github.io/nexo-fp/">Documentación</a> &nbsp;·&nbsp;
   <a href="CHANGELOG.md">Cambios</a> &nbsp;·&nbsp;
   <a href="CONTRIBUTING.md">Contribuir</a> &nbsp;·&nbsp;
@@ -111,7 +111,7 @@ export COMPOSE_ENV_FILES=.env.local   # Compose usará .env.local (no el .env ve
 docker compose up -d
 ```
 
-Accede a **http://localhost** con `admin` / `admin`.
+Accede a **http://localhost** con `admin` / `admin`; al entrar tendrás que elegir una contraseña nueva.
 
 Para el resto de modos de despliegue (binario nativo y desarrollo local) y su configuración detallada,
 consulta el capítulo [Despliegue](docs/manual/32-despliegue.md) del manual.
@@ -149,7 +149,8 @@ php bin/console app:setup
 symfony server:start          # o: php -S localhost:8000 -t public/
 ```
 
-Accede a **https://localhost:8000** (o **http://localhost:8000** con `php -S`) con `admin` / `admin`.
+Accede a **https://localhost:8000** (o **http://localhost:8000** con `php -S`) con `admin` / `admin`; al entrar tendrás que
+elegir una contraseña nueva (`app:setup --no-force-password-change` lo evita en pruebas).
 
 > **Atajo:** una vez instaladas las dependencias y la base de datos (pasos 1-3), `make dev`
 > levanta los contenedores de desarrollo (PostgreSQL + hub Mercure) y arranca `symfony serve`

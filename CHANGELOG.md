@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.25.0] - 2026-12-24
+
 ### Added
 
 - Tema oscuro. De partida se sigue la preferencia del dispositivo; cada docente puede fijar el claro o el oscuro en «Mi perfil → Ajustes», y Administración el de partida en los ajustes globales.
