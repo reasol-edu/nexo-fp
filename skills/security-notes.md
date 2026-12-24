@@ -12,8 +12,8 @@ the header can be turned on:
 
 - **Symfony UX Live Components** — may require `'unsafe-eval'` or nonces for the
   component/morphdom scripts.
-- **Quill** (rich-text editor) — typically needs `'unsafe-inline'` in `style-src` for its dynamic
-  styles; the alternative is `'nonce-…'`.
+- **Tiptap** (rich-text editor) — injects its own `<style>` and inline alignment, so it needs
+  `'unsafe-inline'` in `style-src`.
 - **TomSelect** (autocomplete widget) — may inject inline styles.
 
 ### Before implementing CSP

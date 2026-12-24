@@ -1,23 +1,31 @@
 framework:
     html_sanitizer:
         sanitizers:
+            # El HTML que escribe el editor de texto con formato (assets/utils/rich_text_editor.js). Cada elemento enumera los
+            # atributos que admite: con '*' pasarían también class, id y style.
             app.company_contact:
                 allow_safe_elements: false
+                max_input_length: 50000
                 allow_elements:
-                    p: '*'
-                    br: '*'
-                    strong: '*'
-                    b: '*'
-                    em: '*'
-                    i: '*'
-                    u: '*'
-                    ol: '*'
-                    ul: '*'
-                    li: '*'
-                    h2: '*'
-                    blockquote: '*'
-                    a:
-                        - href
+                    p: [style]
+                    h2: [style]
+                    br: []
+                    strong: []
+                    b: []
+                    em: []
+                    i: []
+                    u: []
+                    ol: []
+                    ul: []
+                    li: []
+                    blockquote: []
+                    table: []
+                    thead: []
+                    tbody: []
+                    tr: []
+                    th: [colspan, rowspan]
+                    td: [colspan, rowspan]
+                    a: [href]
                 force_attributes:
                     a:
                         rel: 'noopener noreferrer'
@@ -25,8 +33,5 @@ framework:
                     - http
                     - https
                     - mailto
-                drop_attributes:
-                    '*':
-                        - style
-                        - class
-                        - id
+                with_attribute_sanitizers:
+                    - App\HtmlSanitizer\RichTextAlignAttributeSanitizer

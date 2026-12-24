@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- La información de contacto de las empresas admite tablas y alineación del texto, con un editor nuevo. Los textos ya guardados se abren igual. Al exportar a Excel, cada fila de una tabla ocupa una línea.
+
 ### Changed
 
 - Cambiar el correo electrónico del perfil exige escribir la contraseña actual, igual que cambiar la contraseña, porque ese correo sirve para restablecerla. No afecta a quienes entran con Séneca.
@@ -14,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Las listas con viñetas de la información de contacto de una empresa se guardaban como listas numeradas. Las que ya se guardaron así no se pueden distinguir y hay que corregirlas a mano.
 - El botón de exportar las firmas pendientes a Excel daba un error y vuelve a funcionar.
 - La importación de estudiantes fallaba si alguien aparecía en dos filas por estar matriculado en dos unidades; ahora se crea una sola vez y se añade a los dos grupos. Además es más rápida con ficheros grandes.
 - Si no se podía eliminar un centro educativo, se quedaba sin su curso activo; ahora no cambia nada.
@@ -26,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- La información de contacto de una empresa ya no puede llevar estilos ocultos: manipulando el formulario se podían guardar y alteraban el aspecto de la ficha y del historial para quien los abriera.
+- «Cerrar sesión» y «Acceder como» (la suplantación de los administradores globales) son ahora botones protegidos: otra página web ya no puede cerrarle la sesión a nadie ni activar la suplantación con un enlace. Los enlaces antiguos dejan de funcionar.
 - Aislamiento entre centros: la dirección de un centro ya no puede abrir, editar ni eliminar estudiantes de otro conociendo su identificador, ni asignar como tutor o docente de enlace a alguien ajeno al centro. Un estudiante que está en dos centros no se puede eliminar desde uno de ellos.
 - La importación de asignaciones de docentes solo busca entre los del curso activo, como indica el manual: antes podía asignar a un grupo a un homónimo de otro centro, que ganaba acceso a sus datos.
 - Las pantallas que se actualizan solas (listados de Administración, estancias, ajustes) vuelven a comprobar los permisos en cada actualización. Antes, una página abierta seguía mostrando datos después de perder el permiso, y los ajustes de un centro se podían cambiar tras pasar a otro centro.

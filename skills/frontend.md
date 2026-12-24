@@ -3,8 +3,8 @@
 ## Asset pipeline
 
 The app uses **Symfony AssetMapper** (`symfony/asset-mapper`), not a Node.js bundler, for
-application JavaScript/CSS — dependencies are vendored under `assets/vendor/` (Quill,
-TomSelect, lodash utilities, etc., listed in `importmap.php`) and served directly or compiled
+application JavaScript/CSS — dependencies are vendored under `assets/vendor/` (Tiptap,
+TomSelect, etc., listed in `importmap.php`) and served directly or compiled
 ahead-of-time for production/distribution builds. Tailwind CSS is integrated via
 `symfonycasts/tailwind-bundle`.
 
@@ -33,10 +33,9 @@ Thin client-side behaviors, each a small, focused controller:
 | `dropdown_controller.js` | Dropdown menus |
 | `sidebar_controller.js` | Sidebar navigation |
 | `confirm_controller.js` | Confirmation prompts before an action |
-| `rich_editor_controller.js` | Quill rich-text editor wiring |
+| `rich_editor_controller.js` | Rich-text field: mounts the Tiptap editor (`assets/utils/rich_text_editor.js`). A format added to its toolbar must also be allowed in `config/packages/html_sanitizer.yaml`, or it is lost on save |
 | `mercure_sync_controller.js` | Live updates via Mercure (see [`skills/architecture.md`](architecture.md#real-time-sync-mercure)) |
 | `command_palette_controller.js` | Command palette / quick navigation |
-| `csrf_protection_controller.js` | CSRF token handling helper |
 | `form_submit_controller.js` | Form submission behavior |
 | `download_feedback_controller.js` | UI feedback for file downloads |
 | `password_visibility_controller.js` | Show/hide password fields |

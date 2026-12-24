@@ -44,6 +44,29 @@ async function openStay(page, text) {
   return href;
 }
 
+/** Abre la ficha de la primera empresa del listado. */
+async function openCompany(page) {
+  await page.goto(`${BASE}/empresas`, { waitUntil: 'networkidle' });
+  await page.goto(`${BASE}${await page.locator('a[href^="/empresas/0"]').first().getAttribute('href')}`, { waitUntil: 'networkidle' });
+}
+
+/** Elige el centro de las pruebas en el selector de centro. */
+async function selectCentre(page) {
+  await page.goto(`${BASE}/centro`, { waitUntil: 'networkidle' });
+  await page.locator(`button:has-text("${CENTRE}")`).first().click();
+  await page.waitForLoadState('networkidle');
+}
+
+/** Pulsa el botón de un formulario y espera a que se cargue la página a la que lleva; falla si el servidor lo rechaza. */
+async function submitWith(page, button) {
+  const [response] = await Promise.all([
+    page.waitForResponse((r) => r.request().method() === 'POST' && r.request().isNavigationRequest()),
+    page.waitForNavigation({ waitUntil: 'networkidle' }),
+    button.click(),
+  ]);
+  assert(response.status() < 400, `el servidor responde ${response.status()} a ${response.url()}`);
+}
+
 // ── Pruebas ─────────────────────────────────────────────────────────────────
 const TESTS = [
   {
@@ -435,20 +458,63 @@ const TESTS = [
         await page.waitForTimeout(300);
         let r = await fullyVisible('[data-dropdown-target="menu"]');
         if (r.error || !r.inside || r.covered) problems.push(`campana (${label}): ${JSON.stringify(r)}`);
-
-        await page.goto(`${BASE}/empresas`, { waitUntil: 'networkidle' });
-        await page.goto(`${BASE}${await page.locator('a[href^="/empresas/0"]').first().getAttribute('href')}`, { waitUntil: 'networkidle' });
-        const picker = page.locator('.ql-header .ql-picker-label').first();
-        if (await picker.count()) {
-          await picker.scrollIntoViewIfNeeded();
-          await picker.click();
-          await page.waitForTimeout(300);
-          r = await fullyVisible('.ql-header .ql-picker-options');
-          if (r.error || !r.inside || r.covered) problems.push(`estilos del editor (${label}): ${JSON.stringify(r)}`);
-        }
       }
       await page.setViewportSize({ width: 1280, height: 800 });
       assert(problems.length === 0, `popups con problemas: ${problems.join('; ')}`);
+    },
+  },
+  {
+    name: 'editor con formato: viñetas, alineación, tabla y enlace se conservan al guardar',
+    run: async (page) => {
+      await openCompany(page);
+      const button = (label) => page.locator(`.rich-box button[aria-label="${label}"]`);
+      const text = page.locator('.rich-content[contenteditable="true"]');
+      await text.click();
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.press('Delete');
+      await button('Centrar').click();
+      await page.keyboard.type('Contacto');
+      await page.keyboard.press('Enter');
+      await button('Alinear a la izquierda').click();
+      await button('Lista con viñetas').click();
+      await page.keyboard.type('Lunes');
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Enter');
+      await button('Enlace').click();
+      await page.locator('.rich-url').fill('example.com');
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Enter');
+      assert(!(await visible(page, '.rich-box button:text-is("Añadir fila")')), 'las acciones de tabla no deberían verse fuera de una tabla');
+      await button('Insertar tabla').click();
+      await page.keyboard.type('Nombre');
+      await page.locator('.rich-box button:text-is("Añadir columna")').click();
+
+      await Promise.all([
+        page.waitForNavigation({ waitUntil: 'networkidle' }),
+        page.evaluate(() => document.querySelector('textarea[name="contact_information"]').form.requestSubmit()),
+      ]);
+      await openCompany(page);
+      const saved = await page.evaluate(() => document.querySelector('textarea[name="contact_information"]').defaultValue);
+      assert(saved.includes('<p style="text-align: center">Contacto</p>'), `se pierde la alineación: ${saved}`);
+      assert(/<ul><li><p[^>]*>Lunes<\/p><\/li><\/ul>/.test(saved), `se pierden las viñetas: ${saved}`);
+      assert(saved.includes('href="https://example.com"'), `se pierde el enlace: ${saved}`);
+      assert((saved.match(/<th/g) ?? []).length === 3 && saved.includes('Nombre'), `se pierde la tabla: ${saved}`);
+      assert((await page.locator('.rich-content th').count()) === 3, 'la tabla guardada no se vuelve a abrir en el editor');
+    },
+  },
+  {
+    name: '«Acceder como» y volver: formularios con token',
+    run: async (page) => {
+      await page.goto(`${BASE}/admin/docentes`, { waitUntil: 'networkidle' });
+      const form = page.locator('form[action="/acceder-como"]').first();
+      const username = await form.locator('input[name="_switch_user"]').inputValue();
+      await submitWith(page, form.locator('button'));
+      await page.goto(`${BASE}/perfil`, { waitUntil: 'networkidle' });
+      assert((await page.locator('aside').innerText()).includes(`@${username}`), `no se ha accedido como ${username}`);
+      await submitWith(page, page.locator('aside form[action="/acceder-como"] button'));
+      await page.goto(`${BASE}/perfil`, { waitUntil: 'networkidle' });
+      assert((await page.locator('aside').innerText()).includes('@admin'), 'no se ha vuelto al administrador');
+      await selectCentre(page);
     },
   },
 ];
@@ -602,6 +668,24 @@ if (!only || 'ux móvil'.includes(only) || only === 'ux') {
 await page.setViewportSize({ width: 1440, height: 900 });
 await check('sin errores de JavaScript en las páginas visitadas', async () => {
   assert(jsErrors.length === 0, `errores de JavaScript: ${jsErrors.slice(0, 3).join(' | ')}`);
+});
+// La última: deja el navegador sin sesión.
+await check('«Cerrar sesión» cierra la sesión', async () => {
+  await page.goto(`${BASE}/perfil`, { waitUntil: 'networkidle' });
+  const button = page.locator('aside form[action="/logout"] button');
+  await button.scrollIntoViewIfNeeded();
+  const covers = () => button.evaluate((b) => {
+    const r = b.getBoundingClientRect();
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return b.contains(top) ? '' : (top?.closest('[class]')?.className ?? 'nada');
+  });
+  const cover = await covers();
+  // La barra de depuración de Symfony (solo en desarrollo) tapa el pie de la barra lateral.
+  assert(cover === '' || cover.includes('sf-'), `algo tapa el botón: ${cover}`);
+  await page.evaluate(() => document.querySelectorAll('.sf-toolbar, .sf-toolbarreset, .sf-minitoolbar').forEach((e) => e.remove()));
+  await submitWith(page, button);
+  await page.goto(`${BASE}/perfil`, { waitUntil: 'networkidle' });
+  assert(page.url().endsWith('/login'), `sigue habiendo sesión: ${page.url()}`);
 });
 
 await browser.close();

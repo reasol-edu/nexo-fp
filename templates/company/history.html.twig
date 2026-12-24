@@ -56,16 +56,16 @@
                                                 <summary class="px-3 py-1.5 bg-gray-50 cursor-pointer text-gray-500 select-none">
                                                     {{ 'company.audit.before'|trans({}, 'companies') }}
                                                 </summary>
-                                                <div class="ql-editor px-3 py-2 prose prose-sm max-w-none">
-                                                    {{ change.old|default('')|raw }}
+                                                <div class="rich-content">
+                                                    {{ change.old|default('')|sanitize_html('app.company_contact') }}
                                                 </div>
                                             </details>
                                             <details class="rounded-lg border border-gray-200 overflow-hidden">
                                                 <summary class="px-3 py-1.5 bg-gray-50 cursor-pointer text-gray-500 select-none">
                                                     {{ 'company.audit.after'|trans({}, 'companies') }}
                                                 </summary>
-                                                <div class="ql-editor px-3 py-2 prose prose-sm max-w-none">
-                                                    {{ change.new|default('')|raw }}
+                                                <div class="rich-content">
+                                                    {{ change.new|default('')|sanitize_html('app.company_contact') }}
                                                 </div>
                                             </details>
                                         </div>

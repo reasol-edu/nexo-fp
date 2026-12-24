@@ -85,13 +85,12 @@ const teacherImportPreview = (removeOption) => async ({ page }) => {
   await page.waitForLoadState('networkidle');
   if (removeOption) { await page.check('#opt-remove'); await page.waitForTimeout(300); }
 };
-const quillSample = async ({ page }) => {
+const contactSample = async ({ page }) => {
   await page.waitForTimeout(800);
   await page.evaluate(() => {
     const html = '<p><strong>Persona de contacto:</strong> Carmen Ruiz · 954 123 456</p>'
       + '<p><strong>Email:</strong> carmen.ruiz@empresa-ejemplo.com</p><ul><li>Horario de atención: lunes a viernes 9:00–14:00</li></ul>';
-    const q = document.querySelector('[data-controller="rich-editor"]')?.__richEditorController?.quill;
-    if (q) q.clipboard.dangerouslyPasteHTML(html); else { const e = document.querySelector('.ql-editor'); if (e) e.innerHTML = html; }
+    document.querySelector('.ProseMirror').editor.commands.setContent(html);
   });
 };
 
@@ -147,7 +146,7 @@ const SHOTS = [
   { name: 'calendario', group: 'manual', out: `${M}/calendario.png`, size: [1440, 900, 1], steps: [go('/calendario'), wait(1200)] },
   { name: 'empresas', group: 'manual', out: `${M}/empresas.png`, size: [1440, 900, 1], steps: [go('/empresas'), wait(800)] },
   { name: 'empresa-editar', group: 'manual', out: `${M}/empresa-editar.png`, size: [1440, 900, 1],
-    steps: [async ({ page }) => { const h = await firstCompany(page); await page.goto(`${BASE}${h}`, { waitUntil: 'networkidle' }); }, quillSample, wait(300)] },
+    steps: [async ({ page }) => { const h = await firstCompany(page); await page.goto(`${BASE}${h}`, { waitUntil: 'networkidle' }); }, contactSample, wait(300)] },
   { name: 'empresa-historial', group: 'manual', out: `${M}/empresa-historial.png`, size: [1440, 900, 1],
     steps: [async ({ page }) => { const h = await firstCompany(page); await page.goto(`${BASE}${h}/historial`, { waitUntil: 'networkidle' }); }, wait(500)] },
   { name: 'centro-educativo', group: 'manual', out: `${M}/centro-educativo.png`, size: [1440, 900, 1], steps: [go('/mi-centro'), wait(800)] },
@@ -181,7 +180,7 @@ const SHOTS = [
   { name: 'slide-empresa-detalle', group: 'slides', out: `${S}/08_empresa_detalle.png`, size: [1184, 900, 1], full: true,
     steps: [async ({ page }) => { const h = await firstCompany(page); await page.goto(`${BASE}${h}`, { waitUntil: 'networkidle' }); }, wait(500)] },
   { name: 'slide-empresa-editar', group: 'slides', out: `${S}/08_empresa_editar.png`, size: [1184, 900, 1],
-    steps: [async ({ page }) => { const h = await firstCompany(page); await page.goto(`${BASE}${h}`, { waitUntil: 'networkidle' }); }, quillSample, wait(300)] },
+    steps: [async ({ page }) => { const h = await firstCompany(page); await page.goto(`${BASE}${h}`, { waitUntil: 'networkidle' }); }, contactSample, wait(300)] },
   { name: 'slide-empresa-historial', group: 'slides', out: `${S}/08_empresa_historial.png`, size: [1440, 900, 1],
     steps: [async ({ page }) => { const h = await firstCompany(page); await page.goto(`${BASE}${h}/historial`, { waitUntil: 'networkidle' }); }, wait(500)] },
   { name: 'slide-estancia-nueva', group: 'slides', out: `${S}/09_estancia_nueva.png`, size: [592, 450, 2], user: 'diego.romero',

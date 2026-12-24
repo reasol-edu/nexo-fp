@@ -180,8 +180,9 @@ Directorio de empresas colaboradoras del centro. Permite registrar y gestionar:
   código sirve para registrar por separado las empresas que comparten CIF, como los centros educativos de
   Andalucía, que tienen todos el mismo: cada empresa se distingue por la pareja CIF/NIF y código de centro. Si
   no se indica, la empresa se identifica solo por su CIF/NIF.
-- **Información de contacto**: campo de texto enriquecido (negrita, cursiva, listas, enlaces…) para
-  anotar teléfonos, correos electrónicos, personas de referencia y cualquier otro dato de contacto.
+- **Información de contacto**: campo de texto enriquecido (títulos, negrita, cursiva, listas, alineación,
+  tablas, enlaces…) para anotar teléfonos, correos electrónicos, personas de referencia y cualquier otro dato
+  de contacto. Con el cursor dentro de una tabla aparecen los botones para añadir o eliminar filas y columnas.
 - **Representante** de la empresa (nombre, apellidos, DNI/NIE y cargo); todos los campos son opcionales.
 - **Centros de trabajo** (sedes o filiales) donde los estudiantes realizarán su formación.
 - **Empleados** de la empresa que pueden actuar como tutores de empresa.

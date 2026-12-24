@@ -84,7 +84,9 @@ final class CompanyWorkbook
     /** Texto plano de un HTML del editor enriquecido (un salto de línea por párrafo, elemento de lista o <br>). */
     public static function htmlToPlainText(string $html): string
     {
-        $text = (string) preg_replace('#</(p|li|div|h[1-6])>|<br\s*/?>#i', "\n", $html);
+        // Las celdas de una fila de tabla quedan en la misma línea, separadas por « | ».
+        $text = (string) preg_replace('#(?:</p>\s*)?</t[hd]>\s*(?=<t[hd])#i', ' | ', $html);
+        $text = (string) preg_replace('#</(p|li|div|h[1-6]|tr)>|<br\s*/?>#i', "\n", $text);
         $text = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $text = str_replace(["\r\n", "\r"], "\n", $text);
 

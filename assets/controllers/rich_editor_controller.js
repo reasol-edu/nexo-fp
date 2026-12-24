@@ -1,48 +1,29 @@
 import { Controller } from '@hotwired/stimulus';
-import Quill from 'quill';
-import 'quill/dist/quill.snow.css';
+import { mountRichText } from '../utils/rich_text_editor.js';
 
+/**
+ * Un campo de texto con formato: el editor sobre un textarea oculto que guarda el HTML, de modo que el formulario lo envía
+ * como cualquier otro campo.
+ */
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
     static targets = ['editor', 'input'];
-    static values  = { placeholder: String };
+    static values  = { placeholder: String, labels: Object };
 
     connect() {
-        this.quill = new Quill(this.editorTarget, {
-            theme: 'snow',
+        this.rich = mountRichText(this.editorTarget, {
+            html: this.inputTarget.value.trim(),
             placeholder: this.placeholderValue,
-            formats: ['header', 'bold', 'italic', 'underline', 'blockquote', 'list', 'link'],
-            modules: {
-                toolbar: [
-                    [{ header: [2, false] }],
-                    ['bold', 'italic', 'underline'],
-                    ['blockquote'],
-                    [{ list: 'ordered' }, { list: 'bullet' }],
-                    ['link'],
-                    ['clean'],
-                ],
+            labels: this.labelsValue,
+            onChange: (html) => {
+                this.inputTarget.value = html;
+                this.inputTarget.dispatchEvent(new Event('input', { bubbles: true }));
             },
-        });
-
-        // El desplegable de títulos de Quill no trae nombre accesible.
-        this.element.querySelectorAll('.ql-header .ql-picker-label').forEach((label) => {
-            label.setAttribute('aria-label', 'Estilo de párrafo');
-        });
-
-        const stored = this.inputTarget.value.trim();
-        if (stored) {
-            this.quill.clipboard.dangerouslyPasteHTML(stored);
-        }
-
-        this.quill.on('text-change', () => {
-            const html = this.quill.root.innerHTML;
-            this.inputTarget.value = html === '<p><br></p>' ? '' : html;
         });
     }
 
     disconnect() {
-        if (this.quill) {
-            this.quill = null;
-        }
+        this.rich?.destroy();
+        this.rich = null;
     }
 }

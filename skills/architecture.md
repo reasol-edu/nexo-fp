@@ -115,8 +115,8 @@ audit-logging calls in controllers/services for entities already covered by thes
   in `StayCalendarComponent`'s rendering are an intentional feature (mirrors the overlapping-stays
   domain rule above), not a rendering bug.
 - **Stimulus controllers** (`assets/controllers/`): thin client-side behavior — dropdowns,
-  sidebar, confirm dialogs, rich-text editor (Quill) wiring, Mercure sync, command palette, CSRF
-  protection helper, form submit/download feedback, password visibility, filter persistence,
+  sidebar, confirm dialogs, rich-text editor (Tiptap) wiring, Mercure sync, command palette,
+  form submit/download feedback, password visibility, filter persistence,
   go-to-page. See [`skills/frontend.md`](../skills/frontend.md).
 - **Autocomplete** (`src/Autocomplete/`): `symfony/ux-autocomplete` providers for teacher pickers
   (`TeacherAutocompleter`, `TeacherCentreAutocompleter`, `TeacherLiaisonAutocompleter`).

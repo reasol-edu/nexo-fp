@@ -342,68 +342,47 @@ summary:focus-visible {
 .ts-group-item .ts-group-item-programme { font-weight: 500; color: inherit; font-size: 0.8125rem; }
 .ts-group-item .ts-sep                  { color: #d1d5db; margin: 0 0.3rem; font-size: 0.8125rem; }
 
-/* Quill rich-editor: adapta el look al tema plum y la altura a ~5 filas. */
-:root .ql-toolbar.ql-snow {
-    border: 1px solid var(--color-plum-200);
-    border-bottom: none;
-    border-radius: 0.75rem 0.75rem 0 0;
-    background: var(--color-plum-50);
-    flex-wrap: wrap;
-    font-family: inherit;
-    padding: 0.375rem 0.5rem;
+/* Editor de texto con formato (assets/utils/rich_text_editor.js): caja, barra y contenido. */
+.rich-box { overflow: hidden; border: 1px solid var(--color-plum-200); border-radius: 0.75rem; background: #fff; }
+.rich-box:focus-within { border-color: var(--color-plum-500); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-plum-500) 18%, transparent); }
+.rich-toolbar, .rich-subbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.125rem;
+    padding: 0.375rem 0.5rem; border-bottom: 1px solid var(--color-plum-200); background: var(--color-plum-50);
+}
+.rich-subbar { gap: 0.375rem; }
+.rich-subbar[hidden] { display: none; }
+.rich-btn {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 2rem; height: 2rem; padding: 0 0.375rem;
+    border: 1px solid transparent; border-radius: 0.375rem; color: var(--color-plum-700); cursor: pointer;
+}
+.rich-btn:hover { border-color: var(--color-plum-200); background: #fff; color: var(--color-plum-600); }
+.rich-btn:focus-visible { outline: 2px solid var(--color-plum-500); outline-offset: 1px; }
+.rich-btn.is-active { border-color: var(--color-plum-300); background: var(--color-plum-100); }
+.rich-btn-text { padding: 0 0.625rem; border-color: var(--color-plum-200); background: #fff; font-size: 0.75rem; font-weight: 500; }
+.rich-icon { width: 1.125rem; height: 1.125rem; }
+.rich-t { font-size: 0.875rem; font-weight: 700; }
+.rich-sep { width: 1px; height: 1.25rem; margin: 0 0.25rem; background: var(--color-plum-200); }
+.rich-url { min-width: 0; flex: 1; padding: 0.25rem 0.5rem; border: 1px solid var(--color-plum-200); border-radius: 0.375rem; background: #fff; font-size: 0.8125rem; }
+@media (pointer: coarse) {
+    .rich-btn { min-width: 2.5rem; height: 2.5rem; }
+    .rich-url { height: 2.5rem; font-size: 1rem; }
 }
 
-:root .ql-container.ql-snow {
-    height: auto; /* override Quill's height:100% which collapses in CSS grid */
-    border: 1px solid var(--color-plum-200);
-    border-radius: 0 0 0.75rem 0.75rem;
-    font-family: inherit;
-    font-size: 0.875rem;
-}
-
-:root .ql-container.ql-snow:focus-within {
-    border-color: var(--color-plum-500);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-plum-500) 18%, transparent);
-}
-
-:root .ql-toolbar.ql-snow:has(+ .ql-container.ql-snow:focus-within) {
-    border-color: var(--color-plum-500);
-}
-
-:root .ql-editor {
-    min-height: 8rem;
-    line-height: 1.6;
-}
-
-:root .ql-editor.ql-blank::before {
-    color: var(--color-plum-400);
-    font-style: normal;
-}
-
-:root .ql-toolbar .ql-stroke { stroke: var(--color-plum-700); }
-:root .ql-toolbar .ql-fill   { fill:   var(--color-plum-700); }
-:root .ql-toolbar button:hover .ql-stroke,
-:root .ql-toolbar .ql-picker-label:hover .ql-stroke { stroke: var(--color-plum-600); }
-:root .ql-toolbar button.ql-active .ql-stroke,
-:root .ql-toolbar .ql-picker-label.ql-active .ql-stroke { stroke: var(--color-plum-600); }
-:root .ql-toolbar button:hover .ql-fill,
-:root .ql-toolbar button.ql-active .ql-fill { fill: var(--color-plum-600); }
-
-:root .ql-toolbar .ql-picker-label {
-    color: var(--color-plum-700);
-    border-color: var(--color-plum-200);
-}
-
-:root .ql-toolbar .ql-picker-options {
-    border-color: var(--color-plum-200);
-    border-radius: 0.5rem;
-    box-shadow: 0 4px 12px color-mix(in srgb, var(--color-plum-950) 15%, transparent);
-}
-
-:root .ql-toolbar .ql-picker-item:hover,
-:root .ql-toolbar .ql-picker-item.ql-selected {
-    color: var(--color-plum-600);
-}
+.rich-content { padding: 0.625rem 0.75rem; font-size: 0.875rem; line-height: 1.6; overflow-wrap: anywhere; }
+.rich-box .rich-content { min-height: 8rem; outline: none; }
+.rich-content p, .rich-content ul, .rich-content ol, .rich-content blockquote, .rich-content table { margin: 0 0 0.5rem; }
+.rich-content > :last-child, .rich-content li > p, .rich-content td > p, .rich-content th > p { margin-bottom: 0; }
+.rich-content h2 { margin: 0.5rem 0 0.25rem; font-size: 1.0625rem; font-weight: 700; }
+.rich-content ul { padding-left: 1.5rem; list-style: disc; }
+.rich-content ol { padding-left: 1.5rem; list-style: decimal; }
+.rich-content blockquote { padding-left: 0.75rem; border-left: 3px solid var(--color-plum-200); color: #4b5563; }
+.rich-content a { padding-block: 0.25rem; color: var(--color-plum-600); text-decoration: underline; }   /* el relleno solo agranda la zona táctil */
+.rich-content .tableWrapper { overflow-x: auto; }
+.rich-content table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.rich-content th, .rich-content td { position: relative; padding: 0.25rem 0.5rem; border: 1px solid var(--color-plum-200); text-align: left; vertical-align: top; }
+.rich-content th { background: var(--color-plum-50); font-weight: 600; }
+.rich-content .selectedCell::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--color-plum-500) 15%, transparent); pointer-events: none; }
+.rich-content p.is-editor-empty:first-child::before { content: attr(data-placeholder); float: left; height: 0; color: #6b7280; pointer-events: none; }
 
 /* Asignación de puesto: opción con empresa / centro / observaciones */
 .ts-pos-option                  { padding: 0.125rem 0; line-height: 1.35; }

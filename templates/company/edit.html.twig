@@ -115,7 +115,12 @@
                 {# Información de contacto (editor enriquecido) #}
                 <div class="sm:col-span-3"
                      data-controller="rich-editor"
-                     data-rich-editor-placeholder-value="{{ 'company.field.contact_information_placeholder'|trans({}, 'companies') }}">
+                     data-rich-editor-placeholder-value="{{ 'company.field.contact_information_placeholder'|trans({}, 'companies') }}"
+                     {% set rich_labels = {editor: 'company.field.contact_information'|trans({}, 'companies')} %}
+                     {% for key in ['toolbar', 'heading', 'bold', 'italic', 'underline', 'quote', 'bullets', 'numbers', 'left', 'center', 'right', 'justify', 'link', 'url', 'apply', 'unlink', 'table', 'add_row', 'add_column', 'delete_row', 'delete_column', 'delete_table', 'clear'] %}
+                         {%- set rich_labels = rich_labels|merge({(key): ('rich_text.' ~ key)|trans}) -%}
+                     {% endfor %}
+                     data-rich-editor-labels-value="{{ rich_labels|json_encode }}">
                     <label class="block text-sm font-medium text-gray-700 mb-0.5">
                         {{ 'company.field.contact_information'|trans({}, 'companies') }}
                     </label>
