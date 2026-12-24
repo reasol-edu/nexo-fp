@@ -503,6 +503,90 @@ const TESTS = [
     },
   },
   {
+    name: 'requisitos de la contraseña: se marcan mientras se escribe',
+    run: async (page) => {
+      await page.goto(`${BASE}/perfil`, { waitUntil: 'networkidle' });
+      const met = () => page.locator('.password-rules li.is-met').evaluateAll((l) => l.map((e) => e.dataset.rule).join(','));
+      const expect = async (value, what) => assert((await met()) === value, `${what}: se cumplen «${await met()}» y se esperaba «${value}»`);
+      await expect('', 'vacía');
+      await page.fill('#new_password', 'corta');
+      await expect('username', 'corta');
+      await page.fill('#new_password', 'mi clave de ADMIN');
+      await expect('length', 'con el nombre de usuario');
+      await page.fill('#new_password', 'caballo pila grapa');
+      await expect('length,username', 'sin confirmar');
+      await page.fill('#new_password_confirm', 'caballo pila grapa');
+      await expect('length,username,match', 'correcta');
+    },
+  },
+  {
+    name: 'cambios sin guardar: avisa al salir solo si los hay',
+    run: async (page) => {
+      let warnings = 0;
+      const onDialog = async (dialog) => { warnings += dialog.type() === 'beforeunload' ? 1 : 0; await dialog.accept(); };
+      page.on('dialog', onDialog);
+      try {
+        const leave = async () => { await page.goto(`${BASE}/empresas`, { waitUntil: 'networkidle' }); };
+        await openCompany(page);
+        await page.waitForTimeout(700);
+        await leave();
+        assert(warnings === 0, 'avisa sin haber cambiado nada');
+
+        await openCompany(page);
+        await page.waitForTimeout(700);
+        const city = page.locator('#city');
+        const original = await city.inputValue();
+        await city.pressSequentially('X');
+        await city.fill(original);
+        await leave();
+        assert(warnings === 0, 'avisa aunque el campo se ha dejado como estaba');
+
+        await openCompany(page);
+        await page.waitForTimeout(700);
+        await city.pressSequentially('X');
+        await leave();
+        assert(warnings === 1, 'no avisa al perder un cambio');
+
+        await openCompany(page);
+        await page.waitForTimeout(700);
+        await page.locator('.rich-content[contenteditable="true"]').click();
+        await page.keyboard.type('nota');
+        await leave();
+        assert(warnings === 2, 'no avisa al perder un cambio del editor con formato');
+
+        await openCompany(page);
+        await page.waitForTimeout(700);
+        await page.locator('#city').fill(`${original} `);
+        await Promise.all([
+          page.waitForNavigation({ waitUntil: 'networkidle' }),
+          page.evaluate(() => document.querySelector('#city').form.requestSubmit()),
+        ]);
+        assert(warnings === 2, 'avisa al guardar');
+      } finally {
+        page.off('dialog', onDialog);
+      }
+    },
+  },
+  {
+    name: 'detalle de la estancia en el móvil: todo lo que se pulsa mide al menos 44 px',
+    run: async (page) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      try {
+        for (const stay of [DAW_STAY, 'compartida']) {
+          await openStay(page, stay);
+          const small = await page.evaluate(() => [...document.querySelectorAll('main button, main a.inline-flex, main input[type="checkbox"], main select, main nav a')]
+            .filter((e) => e.offsetParent !== null && !e.closest('.sr-only, .ts-wrapper, .tomselected') && !e.classList.contains('tomselected'))
+            .map((e) => [e, (e.closest('label') ?? e).getBoundingClientRect()])
+            .filter(([, r]) => r.width > 0 && (r.width < 43.5 || r.height < 43.5))
+            .map(([e, r]) => `${e.getAttribute('aria-label') || e.textContent.trim().slice(0, 30)} ${Math.round(r.width)}×${Math.round(r.height)}`));
+          assert(small.length === 0, `${stay}: ${small.length} pequeños: ${small.slice(0, 5).join(', ')}`);
+        }
+      } finally {
+        await page.setViewportSize({ width: 1440, height: 900 });
+      }
+    },
+  },
+  {
     name: '«Acceder como» y volver: formularios con token',
     run: async (page) => {
       await page.goto(`${BASE}/admin/docentes`, { waitUntil: 'networkidle' });
@@ -649,7 +733,8 @@ if (!only || 'ux móvil'.includes(only) || only === 'ux') {
       const visible = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && !e.closest('.sr-only, [hidden], .hidden'); };
       const label = (e) => `${e.tagName.toLowerCase()} «${(e.getAttribute('aria-label') || e.textContent || e.getAttribute('name') || '').trim().replace(/\s+/g, ' ').slice(0, 30)}»`;
       const small = [...document.querySelectorAll('main a[href], main button, main [role="button"], main summary, main input[type="checkbox"], main input[type="radio"], aside a, header a, header button')]
-        .filter(visible).filter((e) => { const r = e.getBoundingClientRect(); return r.height < 36 || r.width < 36; })
+        // Una casilla dentro de su etiqueta se pulsa en toda la etiqueta.
+        .filter(visible).filter((e) => { const r = (e.closest('label') ?? e).getBoundingClientRect(); return r.height < 36 || r.width < 36; })
         .map((e) => { const r = e.getBoundingClientRect(); return `${label(e)} ${Math.round(r.width)}×${Math.round(r.height)}`; });
       const zoom = [...document.querySelectorAll('main input:not([type=checkbox]):not([type=radio]):not([type=hidden]), main select, main textarea')]
         .filter(visible).filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16)

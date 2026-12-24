@@ -342,6 +342,30 @@ summary:focus-visible {
 .ts-group-item .ts-group-item-programme { font-weight: 500; color: inherit; font-size: 0.8125rem; }
 .ts-group-item .ts-sep                  { color: #d1d5db; margin: 0 0.3rem; font-size: 0.8125rem; }
 
+/* Requisitos de la contraseña: la marca aparece al cumplirse (password_rules_controller.js). */
+.password-rules li svg { color: #9ca3af; opacity: 0.5; }
+.password-rules li.is-met { color: #15803d; }
+.password-rules li.is-met svg { color: currentColor; opacity: 1; }
+
+/* Detalle de la estancia en pantallas táctiles (móvil y tableta): todo lo que se pulsa mide al menos 44 px. La casilla
+   conserva un tamaño normal, pero su etiqueta ocupa toda la zona. */
+.touch-check { display: inline-flex; align-items: center; justify-content: center; }
+@media (max-width: 639px), (pointer: coarse) {
+    .js-stay-detail .touch-check { min-width: 2.75rem; min-height: 2.75rem; margin-block: -0.5rem; margin-left: -0.75rem; margin-right: 0; }
+    .js-stay-detail .touch-check input { width: 1.5rem; height: 1.5rem; }
+    .js-stay-detail button,
+    .js-stay-detail a.inline-flex,
+    .js-stay-detail summary,
+    .js-stay-detail select,
+    .js-stay-detail input[type="number"] { min-width: 2.75rem; min-height: 2.75rem; }
+    .js-stay-detail button.inline-flex,
+    .js-stay-detail a.inline-flex { justify-content: center; }
+}
+@media (max-width: 639px) {
+    /* Migas de pan: el icono de inicio, que no lleva texto. */
+    main div.flex.text-sm.text-gray-500 > a:first-child:has(> svg:only-child) { justify-content: center; min-width: 2.75rem; margin-left: -0.875rem; }
+}
+
 /* Editor de texto con formato (assets/utils/rich_text_editor.js): caja, barra y contenido. */
 .rich-box { overflow: hidden; border: 1px solid var(--color-plum-200); border-radius: 0.75rem; background: #fff; }
 .rich-box:focus-within { border-color: var(--color-plum-500); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-plum-500) 18%, transparent); }

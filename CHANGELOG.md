@@ -9,11 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Al elegir una contraseña se ve qué requisitos cumple mientras se escribe.
+- Los formularios de estancias, puestos, empresas y perfil avisan si se va a salir con cambios sin guardar.
 - Cambio de contraseña obligatorio en el primer acceso. Se aplica al usuario `admin` inicial, también en las instalaciones ya existentes que conserven la contraseña `admin`, y Administración puede exigirlo a cualquier docente con acceso por contraseña (activado por defecto en las cuentas nuevas).
 - La información de contacto de las empresas admite tablas y alineación del texto, con un editor nuevo. Los textos ya guardados se abren igual. Al exportar a Excel, cada fila de una tabla ocupa una línea.
 
 ### Changed
 
+- En el móvil y la tableta, los botones, desplegables y casillas del detalle de una estancia son más grandes y fáciles de pulsar.
 - Cambiar el correo electrónico del perfil exige escribir la contraseña actual, igual que cambiar la contraseña, porque ese correo sirve para restablecerla. No afecta a quienes entran con Séneca.
 - Las contraseñas que se ponen desde Administración o al registrar un docente en un centro cumplen las mismas reglas que las que elige cada docente (al menos 12 caracteres y sin el nombre de usuario).
 

@@ -130,7 +130,7 @@ class PasswordResetController extends AbstractController
         if ($request->isMethod('POST')) {
             if (!$this->isCsrfTokenValid('password_reset', $request->request->getString('_csrf_token'))) {
                 return $this->render('security/password_reset.html.twig', [
-                    'token' => $token,
+                    'token' => $token, 'username' => $teacher->getUsername(),
                     'error' => $this->translator->trans('ui.error.invalid_csrf', [], 'messages'),
                 ]);
             }
@@ -140,21 +140,21 @@ class PasswordResetController extends AbstractController
 
             if ($newPassword === '') {
                 return $this->render('security/password_reset.html.twig', [
-                    'token' => $token,
+                    'token' => $token, 'username' => $teacher->getUsername(),
                     'error' => $this->translator->trans('password_reset.error.password_required', [], 'messages'),
                 ]);
             }
 
             if (($policyViolation = $this->passwordPolicy->firstViolationKey($newPassword, $teacher->getUsername())) !== null) {
                 return $this->render('security/password_reset.html.twig', [
-                    'token' => $token,
+                    'token' => $token, 'username' => $teacher->getUsername(),
                     'error' => $this->translator->trans($policyViolation, ['%min%' => PasswordPolicy::MIN_LENGTH], 'messages'),
                 ]);
             }
 
             if ($newPassword !== $confirm) {
                 return $this->render('security/password_reset.html.twig', [
-                    'token' => $token,
+                    'token' => $token, 'username' => $teacher->getUsername(),
                     'error' => $this->translator->trans('profile.error.password_mismatch', [], 'messages'),
                 ]);
             }
@@ -169,7 +169,7 @@ class PasswordResetController extends AbstractController
         }
 
         return $this->render('security/password_reset.html.twig', [
-            'token' => $token,
+            'token' => $token, 'username' => $teacher->getUsername(),
             'error' => null,
         ]);
     }

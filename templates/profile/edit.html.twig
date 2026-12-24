@@ -38,7 +38,7 @@
     </div>
 
     {# ── Datos personales ─────────────────────────────────────────────────────── #}
-    <form method="post" class="space-y-8">
+    <form method="post" class="space-y-8" data-controller="unsaved-changes">
         <input type="hidden" name="_token" value="{{ csrf_token('edit_profile') }}">
 
         <div class="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden">
@@ -173,10 +173,6 @@
                                           : 'border-gray-200 bg-gray-50 focus:border-plum-500 focus:bg-white focus:ring-plum-500/20' }}">
                         {% if errors.new_password is defined %}
                             <p class="mt-1.5 text-xs text-red-600">{{ errors.new_password }}</p>
-                        {% else %}
-                            <p class="mt-1.5 text-xs text-gray-500">
-                                {{ 'profile.hint.password_policy'|trans({'%min%': 12}, 'messages') }}
-                            </p>
                         {% endif %}
                     </div>
 
@@ -195,6 +191,7 @@
                         {% if errors.new_password_confirm is defined %}
                             <p class="mt-1.5 text-xs text-red-600">{{ errors.new_password_confirm }}</p>
                         {% endif %}
+                        {{ include('security/_password_rules.html.twig', {input: 'new_password', confirm: 'new_password_confirm', username: teacher.username}, with_context: false) }}
                     </div>
 
                 </div>

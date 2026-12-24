@@ -41,7 +41,6 @@ profile.error.password_too_short: 'La contraseña debe tener al menos %min% cara
 profile.error.password_contains_username: 'La contraseña no puede contener tu nombre de usuario.'
 profile.error.password_compromised: 'Esa contraseña aparece en filtraciones de datos conocidas y no es segura. Elige otra distinta.'
 profile.error.email_taken: 'Ese correo ya lo usa otra cuenta. Indica una dirección distinta.'
-profile.hint.password_policy: 'Mínimo %min% caracteres.'
 
 profile.flash.saved: 'Perfil guardado correctamente.'
 profile.flash.email_verification_sent: 'Hemos enviado un enlace de verificación a tu nueva dirección de correo. Confirma el cambio haciendo clic en el enlace antes de 24 horas.'
@@ -74,6 +73,12 @@ force_password_change.intro: 'Antes de continuar tienes que elegir una contrase�
 force_password_change.submit: 'Cambiar contraseña y continuar'
 force_password_change.error.same: 'La nueva contraseña debe ser distinta de la actual.'
 force_password_change.flash.success: 'Contraseña cambiada.'
+
+password_rules.length: 'Al menos %min% caracteres'
+password_rules.username: 'No contiene el nombre de usuario'
+password_rules.match: 'Las dos contraseñas coinciden'
+password_rules.met: '(cumplido)'
+password_rules.pending: '(pendiente)'
 
 # Barra del editor de texto con formato
 rich_text.toolbar: 'Formato del texto'
