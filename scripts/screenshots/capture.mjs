@@ -81,7 +81,7 @@ const teacherImportPreview = (removeOption) => async ({ page }) => {
     '"Olmo Vidal, Marta","marta.olmo","no es un correo"',
   ].join('\n'));
   await page.setInputFiles('#csv', csv);
-  await page.locator('form button[type="submit"]').first().click();
+  await page.locator('form:has(#csv) button[type="submit"]').click();
   await page.waitForLoadState('networkidle');
   if (removeOption) { await page.check('#opt-remove'); await page.waitForTimeout(300); }
 };
