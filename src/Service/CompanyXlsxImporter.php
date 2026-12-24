@@ -581,7 +581,7 @@ final class CompanyXlsxImporter
             $seen[$dupKey] = $row;
 
             $company = $target['entity'];
-            $worker  = $created[$nationalId] ?? $this->workers->findByNationalIdNumber($nationalId);
+            $worker  = $created[$nationalId] ?? $this->workers->findByCentreAndNationalId($company->getEducationalCentre(), $nationalId);
 
             if ($worker !== null) {
                 if ($target['company'] !== null && $company->getWorkers()->contains($worker)) {

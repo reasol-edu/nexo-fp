@@ -6,7 +6,12 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Validator\Constraints as Assert;
 
+/**
+ * Persona de una empresa que puede tutorizar estudiantes. Es de un solo centro: si dos centros trabajan con la misma
+ * persona, cada uno tiene su registro y ninguno ve ni cambia los datos del otro.
+ */
 #[ORM\Entity(repositoryClass: WorkerRepository::class)]
+#[ORM\UniqueConstraint(name: 'uniq_worker_centre_national_id', columns: ['educational_centre_id', 'national_id_number'])]
 class Worker
 {
     #[ORM\Id]
@@ -15,10 +20,15 @@ class Worker
     #[ORM\Column(type: 'uuid')]
     private Uuid $id;
 
+    /** Lo fija {@see Company::addWorker()}: es siempre el de sus empresas. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false)]
+    private EducationalCentre $educationalCentre;
+
     #[ORM\Embedded(class: PersonName::class)]
     private PersonName $name;
 
-    #[ORM\Column(length: 20, unique: true)]
+    #[ORM\Column(length: 20)]
     #[Assert\NotBlank]
     #[Assert\Length(min: 9, max: 20)]
     private string $nationalIdNumber;
@@ -40,6 +50,21 @@ class Worker
     public function getId(): Uuid
     {
         return $this->id;
+    }
+
+    public function getEducationalCentre(): EducationalCentre
+    {
+        return $this->educationalCentre;
+    }
+
+    public function setEducationalCentre(EducationalCentre $educationalCentre): static
+    {
+        if (isset($this->educationalCentre) && $this->educationalCentre !== $educationalCentre) {
+            throw new \LogicException('Un empleado no puede pasar de un centro a otro.');
+        }
+        $this->educationalCentre = $educationalCentre;
+
+        return $this;
     }
 
     public function getName(): PersonName

@@ -1624,7 +1624,7 @@ class StayControllerTest extends ControllerTestCase
             ->setRepresentativeRole('Administradora');
         $workcenter = $this->makeWorkcenter($company);
         $position   = $this->makePosition($stay, $workcenter);
-        $mentor     = (new Worker(new PersonName('Luis', 'Prieto')))->setNationalIdNumber('11111111H');
+        $mentor     = (new Worker(new PersonName('Luis', 'Prieto')))->setNationalIdNumber('11111111H')->setEducationalCentre($centre);
         $position->setWorkplaceMentor($mentor);
         [$level, $group, $student] = $this->makeGroupWithStudent($programme);
         $stay->addStudent($student);

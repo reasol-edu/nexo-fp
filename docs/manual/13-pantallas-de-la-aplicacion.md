@@ -215,8 +215,9 @@ botón **«Descargar plantilla»** de la pantalla de importación entrega el lib
 - Al actualizar, una **celda vacía conserva el valor actual**; no borra datos.
 - Si una empresa nueva no tiene centros en la hoja «Centros de trabajo», se crea uno por defecto con la
   localidad de la empresa.
-- Los empleados se identifican por su **DNI/NIE**, único en toda la aplicación: si ya existe (por ejemplo,
-  en otra empresa) se vincula a la empresa sin modificar sus datos.
+- Los empleados se identifican por su **DNI/NIE**, único dentro del centro educativo: si ya existe (por ejemplo,
+  en otra empresa del centro) se vincula a la empresa sin modificar sus datos. Cada centro tiene sus propios
+  empleados: los de otro centro no se ven ni se comparten, aunque sean la misma persona.
 - Los **docentes de enlace** no se importan (conceden permisos de edición sobre la empresa); se gestionan
   desde su ficha.
 - Solo se pueden actualizar las empresas sobre las que se tiene permiso de edición; si el libro incluye

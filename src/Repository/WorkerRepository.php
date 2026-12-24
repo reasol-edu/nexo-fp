@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\Company;
+use App\Entity\EducationalCentre;
 use App\Entity\Worker;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -17,9 +18,10 @@ class WorkerRepository extends ServiceEntityRepository
         parent::__construct($registry, Worker::class);
     }
 
-    public function findByNationalIdNumber(string $nationalIdNumber): ?Worker
+    /** Solo dentro del centro: buscar en todos revelaría los datos de una persona registrada por otro. */
+    public function findByCentreAndNationalId(EducationalCentre $centre, string $nationalIdNumber): ?Worker
     {
-        return $this->findOneBy(['nationalIdNumber' => $nationalIdNumber]);
+        return $this->findOneBy(['educationalCentre' => $centre, 'nationalIdNumber' => $nationalIdNumber]);
     }
 
     /**

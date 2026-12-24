@@ -55,9 +55,9 @@ the header can be turned on:
 | W-2 | Open redirect through control characters in the student profile `return` | `AccountSecurityTest` |
 | W-3 | Clickjacking (`X-Frame-Options`, `frame-ancestors`, `base-uri`) | `AccountSecurityTest` |
 
-Known and **open by design until decided**: `Worker` is shared by all centres (its `nationalIdNumber` is
-unique application-wide), so linking an existing DNI/NIE reveals that person's name, work email and phone,
-and edits are seen by every centre. Fixing it needs a migration to per-centre workers.
+`Worker` belongs to one centre (`Version20261224000100`); before, linking an existing DNI/NIE revealed the data
+another centre had stored. `Company::addWorker()` sets the centre and rejects workers of another one, and the
+lookup by document is `WorkerRepository::findByCentreAndNationalId()`: never search across centres.
 
 ## Rules that keep these closed
 
@@ -69,5 +69,4 @@ and edits are seen by every centre. Fixing it needs a migration to per-centre wo
 - **Return URLs** go through `App\Http\LocalPath::orNull()`.
 - **Spreadsheets** are written with `XlsxExporter::textRow()`, never `Row::fromValues()`.
 
-When doing security-relevant work, treat CSP and the shared workers as the known gaps — not as something
-nobody noticed.
+When doing security-relevant work, treat CSP as the known gap — not as something nobody noticed.

@@ -254,8 +254,10 @@ class Company
         return $this->workers;
     }
 
+    /** El empleado queda en el centro de la empresa; uno de otro centro no se puede vincular. */
     public function addWorker(Worker $worker): static
     {
+        $worker->setEducationalCentre($this->educationalCentre);
         if (!$this->workers->contains($worker)) {
             $this->workers->add($worker);
         }

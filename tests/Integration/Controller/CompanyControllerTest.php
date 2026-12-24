@@ -489,6 +489,32 @@ class CompanyControllerTest extends ControllerTestCase
 
     // ── add worker ────────────────────────────────────────────────────────────
 
+    /** Escribir el documento de alguien registrado por otro centro no revela sus datos ni comparte el registro. */
+    public function testAddingAWorkerRegisteredByAnotherCentreCreatesAnIndependentRecord(): void
+    {
+        $centre  = $this->makeCentre('41000001');
+        $other   = $this->makeCentre('41000002');
+        $teacher = $this->makeAdmin('admin.1');
+        $company = $this->makeCompany($centre, 'Empresa S.L.', 'B12345678');
+        $foreign = $this->makeCompany($other, 'Ajena S.L.', 'B87654321');
+        $hidden  = $this->makeWorker('12345678A', 'Secreta', 'Persona');
+        $foreign->addWorker($hidden);
+        $this->persist($centre, $other, $teacher, $company, $foreign, $hidden);
+        $this->loginAs($teacher, $centre);
+
+        $url   = '/empresas/' . $company->getId()->toRfc4122();
+        $token = $this->client->request('GET', $url)->filter('form[action$="/empleados"] [name="_token"]')->first()->attr('value');
+        $this->client->request('POST', $url . '/empleados', [
+            '_token' => $token, 'first_name' => 'Juan', 'last_name' => 'Garcia', 'national_id' => '12345678A',
+        ]);
+        $crawler = $this->client->followRedirect();
+
+        self::assertStringContainsString('Garcia', $crawler->text());
+        self::assertStringNotContainsString('Secreta', $crawler->text());
+        $this->em->clear();
+        self::assertCount(2, $this->em->getRepository(Worker::class)->findBy(['nationalIdNumber' => '12345678A']));
+    }
+
     public function testAddWorkerCreatesWorkerAndRedirectsToEdit(): void
     {
         $centre  = $this->makeCentre('41000001');

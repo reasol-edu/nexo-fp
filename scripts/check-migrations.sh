@@ -74,6 +74,45 @@ tablecount() {
   esac
 }
 
+# Los empleados pasan a ser de un centro: con dos centros que comparten un empleado, cada uno acaba con su registro y
+# con sus empresas y puestos apuntando a él. Usa los datos de check_levels_migration (un centro, dos estancias).
+check_workers_migration() {
+  local kind="$1" BEFORE=20261224000000
+  local C2=11111111-1111-4111-8111-111111111112 Y2=22222222-2222-4222-8222-222222222223 S9=55555555-5555-4555-8555-555555555559
+  local E1=99999999-9999-4999-8999-999999999991 E2=99999999-9999-4999-8999-999999999992
+  local W1=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1 W2=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2 W3=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3
+  local X9=88888888-8888-4888-8888-888888888889
+
+  echo "▸ empleados compartidos entre dos centros: una copia por centro"
+  mig "DoctrineMigrations\\Version$BEFORE"
+  [ "$(colcount_any "$kind" worker educational_centre_id)" = 0 ] && ok "de vuelta a los empleados comunes" || fail "worker conserva educational_centre_id tras bajar"
+  # W1: en los dos centros; W2: solo tutoriza un puesto del segundo; W3: sin empresa ni puesto
+  qx "$kind" "INSERT INTO educational_centre (id, code, name, city) VALUES ($(U $C2), '41000002', 'IES 2', 'Sevilla');
+    INSERT INTO academic_year (id, educational_centre_id, name) VALUES ($(U $Y2), $(U $C2), '2025-2026');
+    INSERT INTO stay (id, academic_year_id, name, start_date, end_date) VALUES ($(U $S9), $(U $Y2), 'E9', '2026-03-01', '2026-06-30');
+    INSERT INTO company (id, educational_centre_id, name, vat_number, city) VALUES ($(U $E1), $(U $C), 'Uno', 'B1', 'Sevilla'), ($(U $E2), $(U $C2), 'Dos', 'B1', 'Sevilla');
+    INSERT INTO worker (id, name_first_name, name_last_name, national_id_number, work_email) VALUES
+      ($(U $W1), 'Ana', 'Compartida', '00000001R', 'ana@example.com'), ($(U $W2), 'Beto', 'Tutor', '00000002W', NULL), ($(U $W3), 'Caro', 'Suelta', '00000003A', NULL);
+    INSERT INTO company_workers (company_id, worker_id) VALUES ($(U $E1), $(U $W1)), ($(U $E2), $(U $W1));
+    INSERT INTO training_position (id, stay_id, signed, state, workplace_mentor_id) VALUES ($(U $X9), $(U $S9), FALSE, 'DRAFT', $(U $W2));
+    UPDATE training_position SET workplace_mentor_id = $(U $W1) WHERE id = $(U $X1);
+    INSERT INTO training_position (id, stay_id, signed, state, workplace_mentor_id) VALUES ($(U 88888888-8888-4888-8888-888888888890), $(U $S9), FALSE, 'DRAFT', $(U $W1));" \
+    && ok "datos insertados" || { fail "no se pudieron insertar los empleados"; return; }
+  mig
+
+  [ "$(q "$kind" "SELECT COUNT(*) FROM worker WHERE national_id_number = '00000001R' AND work_email = 'ana@example.com'")" = 2 ] && ok "el compartido tiene un registro por centro, con sus datos" || fail "el compartido no tiene dos registros"
+  [ "$(q "$kind" "SELECT COUNT(*) FROM worker")" = 3 ] && ok "el que solo es tutor se conserva y el que no estaba en ningún centro desaparece" || fail "número de empleados incorrecto"
+  [ "$(q "$kind" "SELECT COUNT(*) FROM company_workers cw JOIN company c ON c.id = cw.company_id JOIN worker w ON w.id = cw.worker_id WHERE w.educational_centre_id = c.educational_centre_id")" = 2 ] && ok "cada empresa apunta al empleado de su centro" || fail "hay empresas con empleados de otro centro"
+  [ "$(q "$kind" "SELECT COUNT(*) FROM training_position tp JOIN stay s ON s.id = tp.stay_id JOIN academic_year ay ON ay.id = s.academic_year_id JOIN worker w ON w.id = tp.workplace_mentor_id WHERE w.educational_centre_id = ay.educational_centre_id")" = 3 ] && ok "cada puesto conserva a su tutor/a, del mismo centro" || fail "hay puestos sin tutor/a o con uno de otro centro"
+  if qx "$kind" "INSERT INTO worker (id, educational_centre_id, name_first_name, name_last_name, national_id_number) VALUES ($(U $W3), $(U $C), 'X', 'Y', '00000001R')"; then fail "se repite un documento en el mismo centro"; else ok "el documento sigue siendo único dentro del centro"; fi
+
+  mig "DoctrineMigrations\\Version$BEFORE"
+  [ "$(q "$kind" "SELECT COUNT(*) FROM worker")" = 2 ] && [ "$(q "$kind" "SELECT COUNT(*) FROM company_workers cw JOIN worker w ON w.id = cw.worker_id WHERE w.national_id_number = '00000001R'")" = 2 ] \
+    && ok "al bajar se unen las copias sin perder relaciones" || fail "al bajar no se unen bien las copias"
+  mig
+  [ "$(q "$kind" "SELECT COUNT(*) FROM worker")" = 3 ] && ok "y al volver a subir se separan de nuevo" || fail "al volver a subir no se separan"
+}
+
 # Con el motor listo y la base en $FROM: datos de prueba, migración y comprobaciones.
 check_levels_migration() {
   local kind="$1" S=
@@ -142,13 +181,15 @@ check_levels_migration() {
   [ "$(q "$kind" "SELECT COUNT(*) FROM programme_year_coordinator")" = 8 ] && ok "coordinación de nuevo por niveles (8 filas)" || fail "programme_year_coordinator incorrecta tras volver a subir"
   [ "$(q "$kind" "SELECT COUNT(*) FROM stay_programme_year")" = 6 ] && ok "estancias de nuevo por niveles (6 filas)" || fail "stay_programme_year incorrecta tras volver a subir"
 
+  check_workers_migration "$kind"
+
   check_counts
   check_erase
 
   # SQLite guarda los ids como CHAR(36) y el mapeo del ORM espera BLOB: siempre hay diferencias de tipo, sin interés.
   [ "$kind" = sq ] && return
   echo "▸ diferencias esquema migrado ↔ mapeo del ORM (en las tablas de esta versión):"
-  local diff; diff="$(php -d memory_limit=1G bin/console doctrine:schema:update --dump-sql 2>&1 | grep -iE "programme_year_coordinator|stay_programme_year|stay_programme\b|programme_coordinator" || true)"
+  local diff; diff="$(php -d memory_limit=1G bin/console doctrine:schema:update --dump-sql 2>&1 | grep -iE "programme_year_coordinator|stay_programme_year|stay_programme\b|programme_coordinator|\bworker\b|force_password_change" || true)"
   if [ -z "$diff" ]; then ok "sin diferencias"; else fail "diferencias de esquema:"; echo "$diff" | sed 's/^/    /'; fi
 }
 

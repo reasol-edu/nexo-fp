@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Command;
 
+use App\Entity\EducationalCentre;
 use App\Entity\PersonName;
 use App\Entity\Worker;
 use App\Tests\Integration\RepositoryTestCase;
@@ -182,8 +183,12 @@ final class RestoreCommandTest extends RepositoryTestCase
 
     private function worker(string $seed, ?string $firstName = null): Worker
     {
+        $centre = (new EducationalCentre())->setCode(substr(md5($seed), 0, 8))->setName('IES ' . $seed)->setCity('Linares');
+        $this->em->persist($centre);
+
         return (new Worker(new PersonName($firstName ?? 'Nombre ' . $seed, 'Apellido ' . $seed)))
-            ->setNationalIdNumber('DNI-' . $seed);
+            ->setNationalIdNumber('DNI-' . $seed)
+            ->setEducationalCentre($centre);
     }
 
     private function backup(?string $password = null): string

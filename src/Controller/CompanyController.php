@@ -519,7 +519,7 @@ class CompanyController extends AbstractController
         } elseif ($nationalId === '') {
             $this->addFlash('error', $this->t('worker.error.national_id_required'));
         } else {
-            $worker = $this->workers->findByNationalIdNumber($nationalId);
+            $worker = $this->workers->findByCentreAndNationalId($company->getEducationalCentre(), $nationalId);
 
             if ($worker === null) {
                 $worker = new Worker(new PersonName($firstName, $lastName));

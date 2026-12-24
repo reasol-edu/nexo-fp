@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Los empleados de las empresas son de cada centro. Antes, dos centros que registraban a la misma persona compartían sus datos: cada uno veía los del otro y sus cambios. Al actualizar, cada centro se queda con su propia copia y sus puestos conservan el tutor o tutora de empresa. En instalaciones con varios centros se eliminan los empleados que ya no estaban en ninguna empresa ni puesto, porque no se puede saber de qué centro eran.
 - En el móvil y la tableta, los botones, desplegables y casillas del detalle de una estancia son más grandes y fáciles de pulsar.
 - Cambiar el correo electrónico del perfil exige escribir la contraseña actual, igual que cambiar la contraseña, porque ese correo sirve para restablecerla. No afecta a quienes entran con Séneca.
 - Las contraseñas que se ponen desde Administración o al registrar un docente en un centro cumplen las mismas reglas que las que elige cada docente (al menos 12 caracteres y sin el nombre de usuario).
