@@ -45,7 +45,7 @@ class TeacherControllerTest extends ControllerTestCase
         $this->client->request('GET', '/admin/docentes/nuevo');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('form');
+        self::assertSelectorExists('main form');
     }
 
     public function testNewPostCreatesTeacherAndRedirectsToIndex(): void
@@ -143,7 +143,7 @@ class TeacherControllerTest extends ControllerTestCase
         $this->client->request('GET', '/admin/docentes/' . $teacher->getId()->toRfc4122());
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('form');
+        self::assertSelectorExists('main form');
     }
 
     public function testEditPostSavesChangesAndRedirects(): void
@@ -155,7 +155,7 @@ class TeacherControllerTest extends ControllerTestCase
 
         $teacherId = $teacher->getId()->toRfc4122();
         $crawler   = $this->client->request('GET', '/admin/docentes/' . $teacherId);
-        $token     = $crawler->filter('form')->first()->filter('[name="_token"]')->attr('value');
+        $token     = $crawler->filter('main form')->first()->filter('[name="_token"]')->attr('value');
 
         $this->client->request('POST', '/admin/docentes/' . $teacherId, [
             '_token'      => $token,
@@ -202,7 +202,7 @@ class TeacherControllerTest extends ControllerTestCase
 
         $adminId = $admin->getId()->toRfc4122();
         $crawler = $this->client->request('GET', '/admin/docentes/' . $adminId);
-        $token   = $crawler->filter('form')->first()->filter('[name="_token"]')->attr('value');
+        $token   = $crawler->filter('main form')->first()->filter('[name="_token"]')->attr('value');
 
         // Submit without the 'admin' checkbox → tries to demote self
         $this->client->request('POST', '/admin/docentes/' . $adminId, [
@@ -234,7 +234,7 @@ class TeacherControllerTest extends ControllerTestCase
         $crawler = $this->client->request('GET', '/admin/docentes/' . $adminId);
         // En la propia cuenta las casillas salen desactivadas y el navegador no las envía.
         self::assertCount(2, $crawler->filter('input[type="checkbox"][disabled]'));
-        $token = $crawler->filter('form')->first()->filter('[name="_token"]')->attr('value');
+        $token = $crawler->filter('main form')->first()->filter('[name="_token"]')->attr('value');
 
         $this->client->request('POST', '/admin/docentes/' . $adminId, [
             '_token'      => $token,
@@ -267,7 +267,7 @@ class TeacherControllerTest extends ControllerTestCase
 
         $adminId = $admin->getId()->toRfc4122();
         $crawler = $this->client->request('GET', '/admin/docentes/' . $adminId);
-        $token   = $crawler->filter('form')->first()->filter('[name="_token"]')->attr('value');
+        $token   = $crawler->filter('main form')->first()->filter('[name="_token"]')->attr('value');
 
         // Submit without 'active' checkbox → tries to deactivate self
         $this->client->request('POST', '/admin/docentes/' . $adminId, [
@@ -348,7 +348,7 @@ class TeacherControllerTest extends ControllerTestCase
         $this->client->request('GET', '/admin/docentes');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('a[href*="_switch_user=teacher.1"]');
+        self::assertSelectorExists('form[action="/acceder-como"] input[name="_switch_user"][value="teacher.1"]');
     }
 
     public function testSwitchUserLinkIsNotVisibleForCurrentUser(): void
@@ -360,7 +360,7 @@ class TeacherControllerTest extends ControllerTestCase
         $this->client->request('GET', '/admin/docentes');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('a[href*="_switch_user=admin.1"]');
+        self::assertSelectorNotExists('input[name="_switch_user"][value="admin.1"]');
     }
 
     public function testAdminCanImpersonateAnotherUser(): void
@@ -370,7 +370,7 @@ class TeacherControllerTest extends ControllerTestCase
         $this->persist($admin, $teacher);
         $this->loginAs($admin);
 
-        $this->client->request('GET', '/?_switch_user=teacher.1');
+        $this->postToFirewall('/acceder-como', 'switch_user', ['_switch_user' => 'teacher.1']);
 
         self::assertResponseRedirects();
     }
@@ -383,12 +383,12 @@ class TeacherControllerTest extends ControllerTestCase
         $this->loginAs($admin);
 
         // Switch to teacher, then navigate to a page that uses the full app layout
-        $this->client->request('GET', '/?_switch_user=teacher.1');
+        $this->postToFirewall('/acceder-como', 'switch_user', ['_switch_user' => 'teacher.1']);
         $this->client->followRedirect();
         $this->client->request('GET', '/perfil');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('a[href*="_switch_user=_exit"]');
+        self::assertSelectorExists('form[action="/acceder-como"] input[name="_switch_user"][value="_exit"]');
     }
 
     public function testNonAdminCannotUseImpersonation(): void
@@ -398,7 +398,7 @@ class TeacherControllerTest extends ControllerTestCase
         $this->persist($teacher1, $teacher2);
         $this->loginAs($teacher1);
 
-        $this->client->request('GET', '/?_switch_user=teacher.2');
+        $this->postToFirewall('/acceder-como', 'switch_user', ['_switch_user' => 'teacher.2']);
 
         self::assertResponseStatusCodeSame(403);
     }

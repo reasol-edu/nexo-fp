@@ -80,7 +80,7 @@ class StayControllerTest extends ControllerTestCase
         $this->client->request('GET', '/estancias/nueva');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('form');
+        self::assertSelectorExists('main form');
     }
 
     public function testNewPostCreatesStayAndRedirectsToIndex(): void
@@ -352,7 +352,7 @@ class StayControllerTest extends ControllerTestCase
         $this->client->request('GET', '/estancias/' . $stay->getId()->toRfc4122() . '/editar');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('form');
+        self::assertSelectorExists('main form');
     }
 
     public function testEditPostSavesChangesAndRedirectsToShow(): void
@@ -520,7 +520,7 @@ class StayControllerTest extends ControllerTestCase
         $this->client->request('GET', '/estancias/' . $stay->getId()->toRfc4122() . '/nuevo-puesto');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('form');
+        self::assertSelectorExists('main form');
     }
 
     public function testNewPositionPostCreatesPositionAndRedirectsToShow(): void
@@ -930,7 +930,7 @@ class StayControllerTest extends ControllerTestCase
         $this->client->request('GET', '/estancias/' . $stayId . '/puesto/' . $positionId . '/editar');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('form');
+        self::assertSelectorExists('main form');
     }
 
     public function testEditPositionPostSavesDetailsAndRedirectsToShow(): void
@@ -1277,7 +1277,7 @@ class StayControllerTest extends ControllerTestCase
         $this->client->request('GET', '/estancias/' . $stay->getId()->toRfc4122() . '/estudiantes');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('form');
+        self::assertSelectorExists('main form');
     }
 
     public function testManageStudentsPostAddsStudentAndRedirectsToShow(): void

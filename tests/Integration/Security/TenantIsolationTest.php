@@ -137,7 +137,7 @@ class TenantIsolationTest extends ControllerTestCase
         $company = $this->company($this->own, 'B11111111');
         $this->loginAs($this->directivo, $this->own);
         $url   = '/empresas/' . $company->getId()->toRfc4122();
-        $token = $this->client->request('GET', $url)->filter('form')->first()->filter('[name="_token"]')->attr('value');
+        $token = $this->client->request('GET', $url)->filter('main form')->first()->filter('[name="_token"]')->attr('value');
 
         $this->client->request('POST', $url, [
             '_token'     => $token,

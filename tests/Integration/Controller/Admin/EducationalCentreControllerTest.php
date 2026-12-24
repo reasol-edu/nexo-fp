@@ -47,7 +47,7 @@ class EducationalCentreControllerTest extends ControllerTestCase
         $this->client->request('GET', '/admin/centros/nuevo');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('form');
+        self::assertSelectorExists('main form');
     }
 
     public function testNewPostCreatesCentreAndRedirectsToIndex(): void
@@ -137,7 +137,7 @@ class EducationalCentreControllerTest extends ControllerTestCase
         $this->client->request('GET', '/admin/centros/' . $centre->getId()->toRfc4122());
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('form');
+        self::assertSelectorExists('main form');
     }
 
     public function testEditPostSavesChangesAndRedirects(): void
@@ -149,7 +149,7 @@ class EducationalCentreControllerTest extends ControllerTestCase
 
         $centreId = $centre->getId()->toRfc4122();
         $crawler  = $this->client->request('GET', '/admin/centros/' . $centreId);
-        $token    = $crawler->filter('form')->first()->filter('[name="_token"]')->attr('value');
+        $token    = $crawler->filter('main form')->first()->filter('[name="_token"]')->attr('value');
 
         $this->client->request('POST', '/admin/centros/' . $centreId, [
             '_token' => $token,
@@ -271,7 +271,7 @@ class EducationalCentreControllerTest extends ControllerTestCase
         $this->client->request('GET', '/admin/centros/' . $centreId . '/cursos/' . $yearId);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('form');
+        self::assertSelectorExists('main form');
     }
 
     public function testEditYearPostSavesChanges(): void

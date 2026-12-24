@@ -43,7 +43,7 @@ class AccountSecurityTest extends ControllerTestCase
         $this->persist($admin, $teacher);
         $this->loginAs($admin);
 
-        $this->client->request('GET', '/perfil?_switch_user=docente.1');
+        $this->postToFirewall('/acceder-como', 'switch_user', ['_switch_user' => 'docente.1']);
         $this->client->request('GET', '/perfil');
 
         self::assertResponseIsSuccessful();

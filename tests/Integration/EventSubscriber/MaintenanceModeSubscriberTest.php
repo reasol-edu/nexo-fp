@@ -51,7 +51,7 @@ final class MaintenanceModeSubscriberTest extends ControllerTestCase
         self::assertSame('300', $this->client->getResponse()->headers->get('Retry-After'));
         self::assertStringContainsString('Aplicación en mantenimiento', $crawler->text());
         self::assertStringContainsString('v' . self::getContainer()->getParameter('app.version'), $crawler->text(), 'el pie nombra la aplicación y su versión');
-        self::assertSelectorExists('a[href^="/logout"]');
+        self::assertSelectorExists('form[action="/logout"]');
     }
 
     public function testLiveComponentUpdatesAreBlockedToo(): void
@@ -81,7 +81,7 @@ final class MaintenanceModeSubscriberTest extends ControllerTestCase
         $this->signIn('director', admin: true);
         $this->persist((new Teacher(new PersonName('Otro', 'Docente')))->setUsername('docente'));
 
-        $this->client->request('GET', '/perfil?_switch_user=docente');
+        $this->postToFirewall('/acceder-como', 'switch_user', ['_switch_user' => 'docente']);
         $this->client->request('GET', '/perfil');
 
         self::assertSame(200, $this->client->getResponse()->getStatusCode());

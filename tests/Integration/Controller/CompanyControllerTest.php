@@ -63,7 +63,7 @@ class CompanyControllerTest extends ControllerTestCase
         $this->client->request('GET', '/empresas/nueva');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('form');
+        self::assertSelectorExists('main form');
     }
 
     public function testNewCompanyPostCreatesCompanyAndRedirectsToEdit(): void
@@ -134,7 +134,7 @@ class CompanyControllerTest extends ControllerTestCase
         ]);
 
         self::assertResponseIsSuccessful(); // permanece en el formulario
-        self::assertSelectorTextContains('form', 'Ya existe una empresa con este CIF/NIF y código de centro');
+        self::assertSelectorTextContains('main form', 'Ya existe una empresa con este CIF/NIF y código de centro');
     }
 
     public function testNewCompanyRejectsACentreCodeThatIsNotEightDigits(): void
@@ -157,7 +157,7 @@ class CompanyControllerTest extends ControllerTestCase
             ]);
 
             self::assertResponseIsSuccessful();
-            self::assertSelectorTextContains('form', 'El código de centro debe tener 8 dígitos');
+            self::assertSelectorTextContains('main form', 'El código de centro debe tener 8 dígitos');
         }
         self::assertCount(0, $this->em->getRepository(Company::class)->findAll());
     }
@@ -319,7 +319,7 @@ class CompanyControllerTest extends ControllerTestCase
         $crawler   = $this->client->request('GET', '/empresas/' . $companyId);
 
         // El token del formulario de edición es el primero de la página
-        $token = $crawler->filter('form')->first()->filter('[name="_token"]')->attr('value');
+        $token = $crawler->filter('main form')->first()->filter('[name="_token"]')->attr('value');
 
         $this->client->request('POST', '/empresas/' . $companyId, [
             '_token'     => $token,
@@ -347,7 +347,7 @@ class CompanyControllerTest extends ControllerTestCase
 
         $companyId = $company->getId()->toRfc4122();
         $crawler   = $this->client->request('GET', '/empresas/' . $companyId);
-        $token     = $crawler->filter('form')->first()->filter('[name="_token"]')->attr('value');
+        $token     = $crawler->filter('main form')->first()->filter('[name="_token"]')->attr('value');
 
         $this->client->request('POST', '/empresas/' . $companyId, [
             '_token'                     => $token,
@@ -383,7 +383,7 @@ class CompanyControllerTest extends ControllerTestCase
 
         $companyId = $company->getId()->toRfc4122();
         $crawler   = $this->client->request('GET', '/empresas/' . $companyId);
-        $token     = $crawler->filter('form')->first()->filter('[name="_token"]')->attr('value');
+        $token     = $crawler->filter('main form')->first()->filter('[name="_token"]')->attr('value');
 
         $this->client->request('POST', '/empresas/' . $companyId, [
             '_token'                     => $token,
@@ -436,7 +436,7 @@ class CompanyControllerTest extends ControllerTestCase
         $crawler   = $this->client->request('GET', '/empresas/' . $companyId);
 
         // El formulario de borrado es el último de la página
-        $token = $crawler->filter('form')->last()->filter('[name="_token"]')->attr('value');
+        $token = $crawler->filter('main form')->last()->filter('[name="_token"]')->attr('value');
 
         $this->client->request('POST', '/empresas/' . $companyId . '/eliminar', ['_token' => $token]);
 
@@ -706,7 +706,7 @@ class CompanyControllerTest extends ControllerTestCase
 
         $companyId = $company->getId()->toRfc4122();
         $crawler   = $this->client->request('GET', '/empresas/' . $companyId);
-        $token     = $crawler->filter('form')->first()->filter('[name="_token"]')->attr('value');
+        $token     = $crawler->filter('main form')->first()->filter('[name="_token"]')->attr('value');
 
         $this->client->request('POST', '/empresas/' . $companyId, [
             '_token'              => $token,
@@ -740,7 +740,7 @@ class CompanyControllerTest extends ControllerTestCase
 
         $companyId = $company->getId()->toRfc4122();
         $crawler   = $this->client->request('GET', '/empresas/' . $companyId);
-        $token     = $crawler->filter('form')->first()->filter('[name="_token"]')->attr('value');
+        $token     = $crawler->filter('main form')->first()->filter('[name="_token"]')->attr('value');
 
         $this->client->request('POST', '/empresas/' . $companyId, [
             '_token'              => $token,
@@ -772,7 +772,7 @@ class CompanyControllerTest extends ControllerTestCase
 
         // Editar la empresa para generar una entrada de auditoría
         $crawler = $this->client->request('GET', '/empresas/' . $companyId);
-        $token   = $crawler->filter('form')->first()->filter('[name="_token"]')->attr('value');
+        $token   = $crawler->filter('main form')->first()->filter('[name="_token"]')->attr('value');
 
         $this->client->request('POST', '/empresas/' . $companyId, [
             '_token'     => $token,

@@ -70,7 +70,7 @@ class StudentControllerTest extends ControllerTestCase
         $this->client->request('GET', '/admin/centros/' . $centre->getId()->toRfc4122() . '/estudiantes/nuevo');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('form');
+        self::assertSelectorExists('main form');
     }
 
     public function testNewPostCreatesStudentAndRedirects(): void
@@ -176,7 +176,7 @@ class StudentControllerTest extends ControllerTestCase
         $this->client->request('GET', '/admin/centros/' . $centreId . '/estudiantes/' . $studentId . '/editar');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('form');
+        self::assertSelectorExists('main form');
     }
 
     public function testEditPostSavesChangesAndRedirects(): void
@@ -189,7 +189,7 @@ class StudentControllerTest extends ControllerTestCase
         $centreId  = $centre->getId()->toRfc4122();
         $studentId = $student->getId()->toRfc4122();
         $crawler   = $this->client->request('GET', '/admin/centros/' . $centreId . '/estudiantes/' . $studentId . '/editar');
-        $token     = $crawler->filter('form')->first()->filter('[name="_token"]')->attr('value');
+        $token     = $crawler->filter('main form')->first()->filter('[name="_token"]')->attr('value');
 
         $this->client->request('POST', '/admin/centros/' . $centreId . '/estudiantes/' . $studentId . '/editar', [
             '_token'    => $token,
@@ -238,7 +238,7 @@ class StudentControllerTest extends ControllerTestCase
         $this->client->request('GET', '/admin/centros/' . $centre->getId()->toRfc4122() . '/estudiantes/importar');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('form');
+        self::assertSelectorExists('main form');
     }
 
     public function testImportStep1WithValidCsvRendersPreview(): void

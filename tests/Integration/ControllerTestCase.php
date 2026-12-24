@@ -112,6 +112,28 @@ abstract class ControllerTestCase extends WebTestCase
     }
 
     /**
+     * Envía uno de los formularios que atiende el cortafuegos (cerrar sesión, «Acceder como») con su token CSRF sin
+     * estado y la cabecera Origin contra la que se comprueba.
+     *
+     * @param array<string, string> $fields los campos del formulario, sin el token
+     */
+    protected function postToFirewall(string $uri, string $tokenId, array $fields = [], bool $withToken = true): void
+    {
+        if ($withToken) {
+            /** @var \Symfony\Component\HttpFoundation\RequestStack $requestStack */
+            $requestStack = self::getContainer()->get('request_stack');
+            $requestStack->push(\Symfony\Component\HttpFoundation\Request::create($uri));
+            try {
+                $fields['_csrf_token'] = self::getContainer()->get('security.csrf.token_manager')->getToken($tokenId)->getValue();
+            } finally {
+                $requestStack->pop();
+            }
+        }
+
+        $this->client->request('POST', $uri, $fields, [], ['HTTP_ORIGIN' => 'http://localhost']);
+    }
+
+    /**
      * Logs in as the given teacher. Makes one request to establish the
      * session, then optionally injects the tenant centre into that session.
      */

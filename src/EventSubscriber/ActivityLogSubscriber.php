@@ -25,7 +25,8 @@ use Symfony\Component\Security\Http\Firewall\SwitchUserListener;
 final class ActivityLogSubscriber
 {
     /** Rutas del profiler y del debug toolbar que nunca se registran */
-    private const EXCLUDED_ROUTE_PREFIXES = ['_profiler', '_wdt', '_preview_error'];
+    /** Las dos últimas ya quedan registradas como eventos de sesión. */
+    private const EXCLUDED_ROUTE_PREFIXES = ['_profiler', '_wdt', '_preview_error', 'app_logout', 'app_switch_user'];
 
     /** Rutas GET que exponen datos y merecen registro aunque sean solo lectura */
     private const SENSITIVE_ROUTE_PATTERNS = ['exportar', 'informe', 'report', 'download'];
@@ -139,7 +140,7 @@ final class ActivityLogSubscriber
         $targetUser = $event->getTargetUser();
 
         // Si el username objetivo es _exit, se está abandonando la suplantación
-        $username  = $request->query->getString('_switch_user', '');
+        $username  = $request->request->getString('_switch_user');
         $isExiting = $username === SwitchUserListener::EXIT_VALUE;
 
         if ($isExiting) {

@@ -27,4 +27,11 @@ class SecurityController extends AbstractController
     {
         throw new \LogicException('This route is intercepted by the firewall.');
     }
+
+    /** «Acceder como» y su salida: responde el cortafuegos (switch_user en security.yaml). */
+    #[Route('/acceder-como', name: 'app_switch_user', methods: ['POST'])]
+    public function switchUser(): never
+    {
+        throw new \LogicException('This route is intercepted by the firewall.');
+    }
 }

@@ -1,4 +1,6 @@
-# Enable stateless CSRF protection for forms and logins/logouts
+# Enable stateless CSRF protection for forms and logins/logouts.
+# Se valida solo con la cabecera de origen que envía el navegador. No añadas el csrf_protection_controller.js de la receta:
+# en cuanto una página lo carga, Symfony exige su cookie el resto de la sesión y las que no lo cargan reciben un 403.
 framework:
     form:
         csrf_protection:
@@ -9,3 +11,4 @@ framework:
             - submit
             - authenticate
             - logout
+            - switch_user

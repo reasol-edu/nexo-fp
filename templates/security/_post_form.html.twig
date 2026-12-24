@@ -1,0 +1,10 @@
+{#
+   Campos ocultos de los formularios que atiende el cortafuegos: logout_form(), impersonation_form() e
+   impersonation_exit_form(). Cada función devuelve {action, fields}; el token CSRF va entre los campos.
+   Uso: <form method="post" action="{{ f.action }}">{{ post_form.fields(f) }}<button>…</button></form>
+#}
+{% macro fields(form) -%}
+    {%- for name, value in form.fields -%}
+        <input type="hidden" name="{{ name }}" value="{{ value }}">
+    {%- endfor -%}
+{%- endmacro %}

@@ -127,7 +127,7 @@ class CentreTeacherControllerTest extends ControllerTestCase
         $this->client->request('GET', '/admin/centros/' . $centre->getId()->toRfc4122() . '/docentes-curso/importar');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('form');
+        self::assertSelectorExists('main form');
     }
 
     public function testImportPostWithValidCsvShowsPreviewWithoutCreatingAnything(): void
@@ -207,7 +207,7 @@ class CentreTeacherControllerTest extends ControllerTestCase
         $this->client->request('GET', '/admin/centros/' . $centre->getId()->toRfc4122() . '/docentes-curso/importar-asignaciones');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('form');
+        self::assertSelectorExists('main form');
     }
 
     public function testImportAssignmentsPostWithValidCsvShowsThePreview(): void
@@ -267,7 +267,7 @@ class CentreTeacherControllerTest extends ControllerTestCase
         $this->client->request('GET', '/admin/centros/' . $centre->getId()->toRfc4122() . '/docentes-curso/registrar');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('form');
+        self::assertSelectorExists('main form');
     }
 
     public function testRegisterPostCreatesTeacherAndRedirects(): void

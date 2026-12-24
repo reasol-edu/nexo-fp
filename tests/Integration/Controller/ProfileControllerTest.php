@@ -23,7 +23,7 @@ class ProfileControllerTest extends ControllerTestCase
         $this->client->request('GET', '/perfil');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('form');
+        self::assertSelectorExists('main form');
     }
 
     public function testUnauthenticatedUserIsRedirectedToLogin(): void

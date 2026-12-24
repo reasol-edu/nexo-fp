@@ -24,8 +24,12 @@ security:
             logout:
                 path: app_logout
                 target: app_login
+                enable_csrf: true
+            # Solo por POST y con token (ver SecurityController::switchUser): un enlace de otra web no puede activarla.
             switch_user:
                 role: ROLE_ADMIN
+                path: app_switch_user
+                enable_csrf: true
 
     access_control:
         - { path: ^/login, roles: PUBLIC_ACCESS }
