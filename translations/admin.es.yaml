@@ -1,6 +1,9 @@
 # Dashboard
 dashboard.title: 'Administración'
 dashboard.subtitle: 'Gestión global de la plataforma Nexo FP'
+dashboard.new_version: 'Hay una versión nueva: %version%.'
+dashboard.new_version_help: 'Tienes instalada la %current%. Haz una copia de seguridad antes de actualizar.'
+dashboard.new_version_action: 'Ver las novedades'
 
 # Cards del dashboard
 card.teachers.title: 'Docentes'

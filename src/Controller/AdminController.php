@@ -7,6 +7,7 @@ use App\Repository\EducationalCentreRepository;
 use App\Repository\TeacherRepository;
 use App\Service\Backup\AutomaticBackup;
 use App\Service\FailedMessages;
+use App\Service\LatestReleaseChecker;
 use App\Service\SystemStatus;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,12 +24,14 @@ class AdminController extends AbstractController
         private readonly AutomaticBackup $automaticBackup,
         private readonly SystemStatus $systemStatus,
         private readonly FailedMessages $failedMessages,
+        private readonly LatestReleaseChecker $releases,
     ) {}
 
     #[Route('/admin', name: 'app_admin')]
     public function index(): Response
     {
         return $this->render('admin/index.html.twig', [
+            'new_version' => $this->releases->newer(),
             'backup' => $this->automaticBackup->status(),
             'worker' => $this->systemStatus->worker(),
             'failed_count' => $this->failedMessages->count(),

@@ -11,6 +11,7 @@ parameters:
     app.name:                   "Nexo FP"
     app.version:                "2.24.0"
     app.pub_date:               "2026-11-17"
+    app.repository:             "https://github.com/reasol-edu/nexo-fp"
     # Zona horaria de la aplicación (la que ven las personas y la de «hoy»). Las fechas con hora siguen guardándose
     # en UTC; ver App\Doctrine\Type\UtcDateTimeImmutableType. Se cambia con APP_TIMEZONE. El valor por defecto cubre
     # también las instalaciones existentes, cuyo app/.env no la define.

@@ -15,5 +15,14 @@ framework:
         #app: cache.adapter.apcu
 
         # Namespaced pools use the above "app" backend by default
-        #pools:
-            #my.dedicated.cache: null
+        pools:
+            # Última versión publicada (App\Service\LatestReleaseChecker).
+            app.update_check: ~
+
+when@test:
+    framework:
+        cache:
+            pools:
+                # En memoria: cada prueba empieza sin nada guardado.
+                app.update_check:
+                    adapter: cache.adapter.array

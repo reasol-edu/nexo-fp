@@ -23,6 +23,9 @@ settings.key.page_size.description: 'Número de elementos que se muestran en los
 settings.key.maintenance_enabled.label: 'Modo mantenimiento'
 settings.key.maintenance_enabled.description: 'Con el modo mantenimiento activado, solo los administradores globales pueden usar la aplicación: el resto del profesorado, tenga o no la sesión iniciada, ve una página de mantenimiento. Los avisos por correo y las demás tareas automáticas siguen funcionando.'
 
+settings.key.updates_check_enabled.label: 'Avisar de versiones nuevas'
+settings.key.updates_check_enabled.description: 'El panel de Administración consulta en GitHub, como mucho una vez al día, si se ha publicado una versión más reciente. No se envía ningún dato de la instalación ni se actualiza nada.'
+
 settings.key.backup_auto_enabled.label: 'Copias automáticas'
 settings.key.backup_auto_enabled.description: 'Si la aplicación guarda una copia de seguridad cada noche (02:30) en el servidor. Se guarda siempre una copia al día; con el tiempo se van borrando las antiguas según lo que indiques abajo, dejando una por semana y una por mes, para poder volver atrás si un problema se descubre tarde. Las copias que guardas a mano nunca se borran. Cada copia ocupa lo que la base de datos y se guarda sin cifrar en el mismo disco: no sustituye a una copia fuera del servidor. Necesita el proceso de segundo plano (worker) en marcha.'
 settings.key.backup_auto_keep_daily.label: 'Copias diarias que se conservan'

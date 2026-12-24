@@ -27,6 +27,13 @@ when@test:
             arguments:
                 $hub: '@App\Tests\Mercure\CollectingHub'
 
+        # Los tests nunca consultan GitHub: sin respuesta programada, la consulta «falla» como en un servidor sin Internet.
+        App\Service\LatestReleaseChecker:
+            autowire: true
+            arguments:
+                $client: '@App\Tests\Support\OfflineHttpClient'
+        App\Tests\Support\OfflineHttpClient: ~
+
         # La comprobación de Mercure de Estado del sistema también publica en el doble en memoria.
         App\Service\MercureStatus:
             public: true
