@@ -28,6 +28,17 @@ no está disponible o se ha interrumpido, la aplicación sigue funcionando con n
 página** para ver los cambios. Si ocurre siempre, se lo puedes indicar a quien administra el servidor
 (véase [Resolución de problemas](36-resolucion-de-problemas.md#la-pantalla-de-estancia-no-se-actualiza-sola)).
 
+## La aplicación se ve con colores oscuros
+
+Sigue la preferencia de tu dispositivo. Si la prefieres clara, elige **Claro** en **Mi perfil → Ajustes → Tema de
+la aplicación** (consulta [Ajustes personales](15-ajustes-personales.md#tema-claro-u-oscuro)).
+
+## He perdido el móvil con el que genero los códigos
+
+Entra con uno de los **códigos de recuperación** que guardaste al activar la
+[verificación en dos pasos](11-acceso-a-la-plataforma.md#verificacion-en-dos-pasos). Si tampoco los tienes, pide a
+quien administra la plataforma que la restablezca.
+
 ## He olvidado mi contraseña
 
 Si tu acceso es local, usa **«¿Olvidaste tu contraseña?»** en la pantalla de inicio de sesión (consulta

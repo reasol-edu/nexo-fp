@@ -15,6 +15,16 @@ Cada docente puede ajustar algunas preferencias desde **Mi perfil → Ajustes** 
 | Resumen diario de avisos por correo | Agrupa los avisos anteriores en un único correo diario por centro (ver [Avisos por correo](14-avisos-por-correo.md#un-resumen-diario-en-lugar-de-muchos-correos)) |
 | Hora del resumen diario | Hora del día (0–23, hora del servidor) a la que llega el resumen diario; 7 por defecto |
 
+## Tema claro u oscuro
+
+![Detalle de una estancia con el tema oscuro](img/tema-oscuro.png)
+
+Mientras no elijas otra cosa, la aplicación sigue al dispositivo: si tu ordenador o tu móvil está en modo oscuro,
+la verás oscura. Para fijarlo, elige **Claro** u **Oscuro** en «Tema de la aplicación». El cambio es inmediato, te
+acompaña en todos los dispositivos en los que inicies sesión y no afecta a los informes PDF ni a los correos.
+
+## Ajustes bloqueados y valores por defecto
+
 !!! info "Ajustes bloqueados"
     Si la administración ha **fijado** un ajuste para todo el centro o para toda la plataforma, aparece
     deshabilitado en tu pantalla, indicando quién lo ha fijado, y muestra el valor que se aplica. No puedes

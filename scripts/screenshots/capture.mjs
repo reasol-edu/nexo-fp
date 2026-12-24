@@ -268,6 +268,27 @@ const SHOTS = [
     { name: `estudiantes-${w}`, group: 'responsive', out: `var/screenshots/responsive/estudiantes-${w}.png`, size: [w, 900, 1], full: true,
       steps: [async ({ page }) => { const id = await centreId(page); await page.goto(`${BASE}/admin/centros/${id}/estudiantes`, { waitUntil: 'networkidle' }); }, wait(800)] })),
 
+  // Puesto abierto en el panel lateral, tema oscuro y editor del encabezado de los informes: en el manual y en la presentación.
+  ...[['manual', `${M}/puesto-panel.png`, 'puesto-panel'], ['slides', `${S}/19_puesto_panel.png`, 'slide-puesto-panel']].map(([group, out, name]) => (
+    { name, group, out, size: [1440, 900, 1], keepScroll: true,
+      steps: [openStay(DAW_STAY), wait(1200), async ({ page }) => {
+        await page.locator('a[data-action="position-panel#open"]:visible').nth(1).click();
+        const frame = page.frameLocator('dialog.side-panel iframe');
+        await frame.locator('#details').waitFor();
+        await frame.locator('body').evaluate((body, css) => body.insertAdjacentHTML('beforeend', `<style>${css}</style>`), HIDE);
+        await page.waitForTimeout(800);
+      }] })),
+  ...[['manual', `${M}/tema-oscuro.png`, 'tema-oscuro'], ['slides', `${S}/20_tema_oscuro.png`, 'slide-tema-oscuro']].map(([group, out, name]) => (
+    { name, group, out, size: [1440, 900, 1],
+      steps: [async ({ page }) => page.emulateMedia({ colorScheme: 'dark' }), openStay(DAW_STAY), wait(1200)] })),
+  ...[['manual', `${M}/informes-encabezado.png`, 'informes-encabezado'], ['slides', `${S}/21_informes_encabezado.png`, 'slide-informes']].map(([group, out, name]) => (
+    { name, group, out, size: [1184, 3200, 1],
+      region: async (page) => {
+        const box = await page.locator('[data-controller~="report-layout"]').nth(1).boundingBox();
+        return { x: box.x - 24, y: box.y - 72, width: box.width + 48, height: box.height + 88 };
+      },
+      steps: [go('/mi-centro/ajustes'), wait(1500)] })),
+
   // ── Capturas que MODIFICAN los datos de las fixtures: van al final para no alterar las anteriores ──
   // Asigna un tutor a varios puestos y deja a la vista el aviso con «Deshacer».
   { name: 'estancia-deshacer', group: 'manual', out: `${M}/estancia-deshacer.png`, size: [1440, 900, 1], user: 'diego.romero',

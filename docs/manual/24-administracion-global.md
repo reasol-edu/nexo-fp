@@ -15,6 +15,8 @@ Sección exclusiva para **administradores globales**. Permite:
 - Descargar, guardar y programar **copias de seguridad** de todos los datos
   ([más abajo](#copias-de-seguridad)) y comprobar el **estado del sistema** (el proceso de segundo
   plano, los mensajes fallidos, el correo y el espacio ocupado; [más abajo](#estado-del-sistema)).
+- Saber si hay una **versión nueva** de Nexo FP: el panel lo avisa, con un enlace a sus cambios. Para instalarla,
+  consulta [Despliegue](32-despliegue.md); el aviso se puede desactivar en los ajustes globales.
 
 ## Tipo de acceso de cada docente
 
@@ -33,8 +35,8 @@ locales. Para más detalles sobre cómo entra cada docente, consulta
 
 ## Administradores globales
 
-Se crea al menos uno durante el primer arranque (`admin` / `admin`: **cambia esa contraseña de
-inmediato**). Se pueden crear más desde esta sección o desde la línea de comandos con
+Se crea al menos uno durante el primer arranque (`admin` / `admin`; la aplicación
+obliga a cambiar esa contraseña al entrar). Se pueden crear más desde esta sección o desde la línea de comandos con
 [`app:create-admin`](35-comandos-de-consola.md#appcreate-admin). Un administrador global puede además
 **suplantar la identidad** de cualquier usuario para solucionar problemas; cada inicio y fin de
 suplantación queda anotado en el registro de actividad.

@@ -149,7 +149,7 @@ Desde **Administración › Centros educativos**:
 - **Cursos académicos**: crear el curso y marcarlo como **Activo**.
 - **Oferta formativa**: puerta de entrada a familias, enseñanzas, niveles y grupos.
 
-> Es el primer paso de cada curso: sin curso activo, no hay contexto de trabajo.
+> **Primeros pasos del curso**: Centro educativo muestra qué falta por preparar, con un enlace a cada tarea.
 
 ---
 
@@ -193,10 +193,10 @@ Al seleccionar un elemento, su detalle se edita **en el mismo panel**:
 
 - **Coordinadores duales** por nivel, o de toda la enseñanza (gestionan sus estancias).
 - **Niveles** del ciclo (1.º, 2.º…), y dentro de cada nivel, los **grupos**.
-- En cada grupo se asignan **tutores/as** y **docentes**, sin salir de la pantalla.
-- También por CSV de Séneca: **Personal › Personal del centro › Materia y grupos › Exportar datos** (formato CSV)
+- En cada grupo, **tutores/as** y **docentes**.
+- También por CSV de Séneca: **Personal › Personal del centro › Materia y grupos › Exportar datos**
 
-> Coordinación, jefatura y tutoría son **personas concretas**: de ahí salen los permisos.
+> De estas asignaciones salen los **permisos**.
 
 ---
 
@@ -222,9 +222,9 @@ En **Centro educativo › Estudiantes**:
 En **Empresas**:
 
 - Alta con **CIF/NIF** y localidad; listado con **exportación a Excel**.
-- **Información de contacto** en texto enriquecido (teléfonos, emails, personas de referencia…).
-- Cada empresa tiene **centros de trabajo**, **tutores duales** y **docentes de enlace** asignados.
-- **Historial de cambios**: quién modificó qué y cuándo, con diff de cada campo.
+- **Información de contacto** con formato y tablas.
+- Cada empresa tiene **centros de trabajo**, **docentes de enlace** y **tutores duales**, que son solo del centro.
+- **Historial de cambios**: quién modificó qué y cuándo.
 
 ---
 
@@ -317,6 +317,22 @@ Al **editar un puesto** se define:
 
 ---
 
+## Sin salir de la estancia
+
+<!-- _class: tight -->
+
+![bg right:56% fit](img/19_puesto_panel.png)
+
+El lápiz de cada puesto abre su formulario en un **panel lateral**:
+
+- La lista de debajo **se sigue actualizando** con los cambios de las demás personas.
+- **Avisa** si se va a cerrar con cambios sin guardar.
+- Al guardar, el panel se cierra y la fila se actualiza.
+
+> En el móvil, el formulario ocupa toda la pantalla.
+
+---
+
 ## 11 · Estados del puesto y firma
 
 <!-- _class: tight -->
@@ -342,6 +358,7 @@ Ciclo de vida de cada puesto:
 - Vista mensual con cada estancia en su **carril**, un color por **familia profesional**.
 - Navegación entre meses sin recargar la página y botón **Hoy**.
 - Un **badge ámbar** en cada barra indica los **puestos pendientes de firma**.
+- **Verlo en mi calendario**: las estancias, en Google Calendar, Apple Calendar, Outlook o el móvil.
 
 ---
 
@@ -383,6 +400,34 @@ Nexo FP genera la documentación que se necesita fuera de la aplicación:
 
 ---
 
+## Los informes, con la imagen del centro
+
+<!-- _class: tight -->
+
+![bg right:54% fit](img/21_informes_encabezado.png)
+
+El **encabezado y el pie** de los PDF se diseñan en la aplicación:
+
+- Editor con **tablas** y **vista previa**.
+- **Campos** que se rellenan solos: centro, curso, título, fecha, página…
+- Dos **logotipos**: el del centro y el de la administración educativa.
+- Un diseño para toda la plataforma, que **cada centro puede cambiar**.
+
+---
+
+## Clara u oscura, y con la ayuda a mano
+
+<!-- _class: tight -->
+
+![bg right:56% fit](img/20_tema_oscuro.png)
+
+- **Tema oscuro**: sigue al dispositivo, o lo elige cada docente.
+- **Icono de ayuda**: abre el apartado del manual de la pantalla en la que estás.
+- **Accesible**: los dos temas se comprueban con las pautas WCAG 2.1 AA.
+- Pensada también para el **móvil y la tableta**.
+
+---
+
 ## Perfil de usuario
 
 ![bg right:54%](img/16_perfil.png)
@@ -391,7 +436,23 @@ Cada persona gestiona su cuenta en **Mi perfil**:
 
 - Datos personales y **correo electrónico** (con verificación).
 - **Cambio de contraseña**; y restablecimiento por email si se olvida.
+- **Verificación en dos pasos**, si la plataforma la habilita.
 - Ajustes personales que **sobrescriben** los del centro.
+
+---
+
+## Datos protegidos
+
+<!-- _class: tight -->
+
+Nexo FP guarda datos personales de alumnado, profesorado y empresas:
+
+- **Centros aislados**: nadie accede a los datos de otro centro, ni conociendo la dirección de una página.
+- **Verificación en dos pasos** opcional, con códigos de recuperación. Puede ser obligatoria para quienes administran.
+- **Contraseñas**: 12 caracteres como mínimo, y cambio obligatorio de las provisionales en el primer acceso.
+- **Cierre de sesión** por inactividad, y de todas las sesiones al desactivar una cuenta.
+- **Registro de actividad** con cada acceso, cambio y exportación.
+- El **NIE** nunca aparece en listados ni exportaciones.
 
 ---
 
@@ -456,7 +517,7 @@ docker compose up -d
 La primera vez, el contenedor automáticamente:
 
 1. Aplica las **migraciones**.
-2. Crea el admin inicial (`admin` / `admin`) y el centro `IES Test`.
+2. Crea el admin inicial (`admin` / `admin`, que se cambia al entrar) y el centro `IES Test`.
 3. Precalienta la caché.
 
 - Base de datos **PostgreSQL 16**.
@@ -484,7 +545,8 @@ correo** y se encarga de todo:
 3. Instala FrankenPHP como servicio del sistema (HTTPS automático con Let's Encrypt).
 4. Lanza el **worker** como servicio independiente (correos y recordatorio de firma).
 
-> Las migraciones y el admin inicial (`admin` / `admin`) se crean solos al arrancar.
+> Las migraciones y el admin inicial (`admin` / `admin`, que se cambia al entrar) se crean solos al arrancar.
+> Cada actualización se comprueba con su suma SHA-256 antes de instalarla.
 
 ---
 
@@ -545,14 +607,13 @@ Comandos de consola:
 
 <!-- _class: tight -->
 
-- **Copias de seguridad**: SQLite = un fichero; PostgreSQL = `pg_dump`.
-- **Correos en cola** (Messenger): si un envío falla, se reintenta y, si no,
-  queda registrado para revisarlo:
-  ```bash
-  php bin/console messenger:failed:show
-  php bin/console messenger:failed:retry
-  php bin/console messenger:failed:remove <id>
-  ```
+Desde **Administración**, sin tocar el servidor:
+
+- **Copias de seguridad**: descargarlas, cifradas si se quiere, o programarlas **cada noche**.
+- **Estado del sistema**: proceso de segundo plano, correo, tiempo real y espacio ocupado.
+- **Correos en cola**: si un envío falla se reintenta y, si no, queda en una lista para reenviarlo o descartarlo.
+- **Aviso de versión nueva**, con sus cambios.
+- **Modo mantenimiento** durante las tareas delicadas.
 - **Recordatorio de firma** automático cada día, sin cron externo.
 
 > El envío asíncrono mantiene la aplicación **rápida**: el usuario no espera al correo.

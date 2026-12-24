@@ -9,7 +9,9 @@ valida la contraseña**, según el **tipo de acceso** que la administración asi
   tengas registrada en tu cuenta. La contraseña debe tener **al menos 12 caracteres** y **no puede contener
   tu nombre de usuario**; tanto el formulario de perfil como el de restablecimiento la rechazan si no lo
   cumple (una frase de varias palabras suele cumplirlo todo). Según cómo esté configurada la instalación,
-  también puede rechazarse una contraseña que aparezca en filtraciones de datos conocidas.
+  también puede rechazarse una contraseña que aparezca en filtraciones de datos conocidas. Mientras la
+  escribes se marcan los requisitos que ya cumple. Si la administración te ha dado una contraseña provisional,
+  la aplicación te pedirá una nueva en tu primer acceso, antes de dejarte continuar.
 - **Acceso externo (Séneca/iSéneca).** Entras con tu **usuario y contraseña de Séneca**, que se validan
   contra el servicio **iSéneca** de la Junta de Andalucía. La contraseña no se guarda en Nexo FP, así que
   el restablecimiento por correo **no aplica**: se gestiona desde Séneca. Si el servidor no puede

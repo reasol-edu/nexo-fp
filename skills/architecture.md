@@ -33,7 +33,8 @@ Core entities in `src/Entity/`:
 - **`SettingDefinition`** / **`SettingType`** / **`GlobalSettingValue`** / **`CentreSettingValue`**
   / **`TeacherSettingValue`** — a hierarchical settings system: a setting is defined once
   (`SettingDefinition`) and can have a global default, a per-centre override, and a per-teacher
-  override, resolved in that order.
+  override, resolved in that order. Besides booleans, integers and strings there are `Choice` (one of
+  `choices`), `Layout` (HTML of a report header/footer) and `Image` (a hash into **`SettingImage`**).
 
 ## Multi-tenancy
 
@@ -52,6 +53,9 @@ methods (e.g. `findByCentreOrderedByName`) for the pattern.
 - `access_control` highlights: `/admin/*` requires `ROLE_ADMIN` except a few sub-paths under
   `/admin/centros/{id}/(estudiantes|docentes-curso|familias)` which only need `ROLE_TEACHER`;
   everything else under `/` requires at least `ROLE_TEACHER`.
+- Two subscribers block the whole application until the teacher acts: `ForcePasswordChangeSubscriber` and
+  `RequireTwoFactorSubscriber`. Two-factor code lives in `src/Security/TwoFactor/` (scheb/2fa-bundle) and is off
+  unless `security.two_factor` is on.
 - **Multi-programme stays**: `src/Security/StayScope.php` decides which students a teacher manages
   (coordinator or family head of the student's programme within the stay; centre/global admins
   manage all; cached per request). `StayVoter` uses it: `VIEW` = any programme; `MANAGE` = manage any
@@ -89,6 +93,15 @@ development, `symfony server:start` auto-detects the dev Mercure hub container a
 `MERCURE_URL`/`MERCURE_PUBLIC_URL` — no manual config needed (see project README for the
 `compose.dev.yaml` overlay). The Mercure channel only ever carries a "something changed" signal,
 never actual data, so it can run in anonymous/open mode in dev without a data-exposure concern.
+
+Positions are edited in a side panel (`position_panel_controller.js`): the full edit page in an `<iframe>` (`?panel=1`),
+outside the Live Component, so a live refresh cannot touch the form being filled in.
+
+## PDF reports
+
+`PdfService::renderPdf()` renders a Twig template with mPDF. Every report gets its header and footer from a `PdfLayout`
+(`src/Service/Pdf/`), built from the `reports.*` settings; templates must not draw their own. Margins are measured from the
+rendered header.
 
 ## Async processing
 

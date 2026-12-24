@@ -35,6 +35,8 @@ Thin client-side behaviors, each a small, focused controller:
 | `confirm_controller.js` | Confirmation prompts before an action |
 | `rich_editor_controller.js` | Rich-text field: mounts the Tiptap editor (`assets/utils/rich_text_editor.js`). A format added to its toolbar must also be allowed in `config/packages/html_sanitizer.yaml`, or it is lost on save |
 | `mercure_sync_controller.js` | Live updates via Mercure (see [`skills/architecture.md`](architecture.md#real-time-sync-mercure)) |
+| `position_panel_controller.js` | Opens the position form in a side panel over the stay |
+| `report_layout_controller.js` | Editor and preview of the report header/footer |
 | `command_palette_controller.js` | Command palette / quick navigation |
 | `form_submit_controller.js` | Form submission behavior |
 | `download_feedback_controller.js` | UI feedback for file downloads |

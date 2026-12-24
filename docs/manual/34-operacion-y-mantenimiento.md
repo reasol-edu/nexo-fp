@@ -188,6 +188,7 @@ en cuenta al operar la aplicación:
   (consulta [Configuración del correo](33-configuracion-del-correo.md)).
 - **Acceso por red.** En instalaciones accesibles desde Internet, usa siempre **HTTPS** y contraseñas
   robustas (mínimo 12 caracteres, que es lo que pide el propio formulario); nunca dejes el usuario
-  `admin` / `admin` por defecto. Los modos de despliegue Docker, binario nativo y Plesk añaden por
+  `admin` / `admin` por defecto. Valora exigir la
+  [verificación en dos pasos](24-administracion-global.md#verificacion-en-dos-pasos) a quienes administran. Los modos de despliegue Docker, binario nativo y Plesk añaden por
   defecto las cabeceras de seguridad HTTP recomendadas (HSTS, `X-Content-Type-Options: nosniff`,
   `Referrer-Policy` y `Permissions-Policy`).

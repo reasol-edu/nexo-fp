@@ -16,6 +16,10 @@ estás.
     navegar, los diálogos de confirmación lo retienen y se cierran con Esc, y al enviar un formulario con
     errores el cursor salta al primer campo incorrecto.
 
+!!! tip "Cambios sin guardar"
+    Los formularios de estancias, puestos, empresas y perfil avisan si vas a salir de la página sin haber
+    guardado lo que has cambiado.
+
 ## Inicio
 
 ![Panel de inicio con las tareas urgentes y las estancias del curso](img/inicio.png)
@@ -71,7 +75,8 @@ concreto. Desde esta sección se puede:
 - Asignar estudiantes y tutores directamente desde el detalle, sin cambiar de pantalla.
 - Descargar un **informe PDF** con el detalle de todos los puestos y sus asignaciones. Para cada empresa
   se incluye el CIF y, si están registrados, el representante (nombre, DNI y cargo); junto al tutor/a dual
-  de empresa se muestra su DNI.
+  de empresa se muestra su DNI. El centro puede personalizar el
+  [encabezado y el pie](25-ajustes-y-bloqueos.md#encabezado-y-pie-de-los-informes), con sus logotipos.
 - Exportar los puestos de la estancia a **Excel** con estudiante, empresa, centro de trabajo, tutorías y
   estado.
 - Los **filtros** (búsqueda, familia profesional, enseñanza y período) se recuerdan por centro en el
@@ -157,6 +162,10 @@ pantalla muestra siempre lo que su rol permite ver. Las filas que cambian por la
 (o las que aparecen nuevas) se **resaltan brevemente** con una animación para que se vea de un vistazo qué
 se ha modificado. Si tu pantalla no se actualiza sola, basta con recargarla; consulta
 [Problemas de uso](16-problemas-de-uso.md#la-pantalla-de-estancia-no-se-actualiza-sola).
+
+### Editar un puesto sin salir de la estancia
+
+![Formulario de un puesto abierto en el panel lateral, con la estancia debajo](img/puesto-panel.png)
 
 El lápiz de cada puesto abre su formulario en un **panel lateral**, sin salir de la estancia. La lista de
 debajo sigue actualizándose con los cambios de las demás personas, y lo que estés escribiendo no se toca. Si

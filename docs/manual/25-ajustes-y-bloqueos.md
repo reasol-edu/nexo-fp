@@ -62,6 +62,8 @@ Los **logotipos** son dos: el del centro y el de la administración educativa. S
 de hasta 2 MB y 2000 píxeles de lado; se reducen solas al hueco que tengan. En cuanto hay alguno se usa el
 encabezado **con logotipos**; si no hay ninguno, el encabezado **sin logotipos**.
 
+![Editor del encabezado de los informes con su barra de botones y la vista previa](img/informes-encabezado.png)
+
 El encabezado y el pie se escriben en un editor que guarda los cambios solo, con una **vista previa** debajo
 que imita la página:
 
