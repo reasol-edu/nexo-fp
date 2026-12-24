@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security
+
+- Actualizados todos los componentes de terceros (Symfony 8.2, Twig 3.32, Doctrine ORM 3.8, OpenSpout 5.16, phpseclib 3.0.60, Tom Select 2.7 y lodash 4.18, entre otros), lo que corrige 148 avisos de seguridad publicados. Al cerrar sesión se borra además la autorización para recibir actualizaciones en tiempo real.
+
 ## [2.24.0] - 2026-11-17
 
 ### Added

@@ -20,6 +20,7 @@ use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * @extends ServiceEntityRepository<Stay>
@@ -115,19 +116,13 @@ class StayRepository extends ServiceEntityRepository
             return;
         }
 
-        // Condiciones OR con tipo 'uuid' explícito: IN (:array) con UUID binarios falla en MySQL.
         $qb = $this->createQueryBuilder('s')
             ->select('s', 'sy', 'p')
             ->join('s.programmeYears', 'sy')
             ->join('sy.programme', 'p');
+        UuidCondition::whereAnyOf($qb, 's.id', array_map(static fn (Stay $stay): Uuid => $stay->getId(), $stays));
 
-        $or = $qb->expr()->orX();
-        foreach ($stays as $i => $stay) {
-            $or->add('s.id = :stay' . $i);
-            $qb->setParameter('stay' . $i, $stay->getId(), 'uuid');
-        }
-
-        $qb->where($or)->getQuery()->getResult();
+        $qb->getQuery()->getResult();
     }
 
     /** @return Query<null, Stay> */

@@ -3,6 +3,9 @@ mercure:
         default:
             url: '%env(default::MERCURE_URL)%'
             public_url: '%env(default::MERCURE_PUBLIC_URL)%'
+            # El hub embebido funciona en modo de compatibilidad («protocol_version_compatibility 8» en
+            # docker/Caddyfile y dist/Caddyfile): la versión de aquí y la de allí se cambian a la vez.
+            protocol_version: '0.x'
             jwt:
                 secret: '%env(MERCURE_JWT_SECRET)%'
                 publish: '*'

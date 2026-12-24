@@ -221,13 +221,11 @@ final class SystemStatusControllerTest extends ControllerTestCase
         $this->admin();
         $token = $this->formToken('/correo-prueba');
 
-        // El colector de correo es por petición: se cuentan los enviados en cada respuesta.
-        $sent = 0;
         foreach (range(1, 5) as $i) {
             $this->client->request('POST', '/admin/estado/correo-prueba', ['_token' => $token]);
-            $sent += \count(self::getMailerMessages());
         }
-        self::assertSame(3, $sent);
+        // El colector de correo acumula los enviados en todas las peticiones del test.
+        self::assertCount(3, self::getMailerMessages());
 
         $this->client->request('GET', '/admin/estado');
         self::assertSelectorTextContains('body', 'demasiados correos de prueba');

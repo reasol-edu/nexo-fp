@@ -11,6 +11,8 @@
 /docs/slides/_build.md
 # Capturas originales (con barra lateral) antes del recorte para las diapositivas.
 /docs/slides/img/_orig/
+# Esquema JSON de la configuración, que Symfony genera al reconstruir la caché.
+/config/schema.json
 ###< nexo-fp ###
 
 ###> symfony/framework-bundle ###

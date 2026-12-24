@@ -7,6 +7,7 @@ namespace App\Tests\Mercure;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Jwt\TokenFactoryInterface;
 use Symfony\Component\Mercure\Jwt\TokenProviderInterface;
+use Symfony\Component\Mercure\ProtocolVersion;
 use Symfony\Component\Mercure\Update;
 
 /**
@@ -33,6 +34,16 @@ final class ProgrammableHub implements HubInterface
     public function getFactory(): ?TokenFactoryInterface
     {
         return null;
+    }
+
+    public function getProtocolVersion(): ProtocolVersion
+    {
+        return ProtocolVersion::Legacy;
+    }
+
+    public function getCookieName(): string
+    {
+        return $this->getProtocolVersion()->getDefaultCookieName();
     }
 
     public function publish(Update $update): string

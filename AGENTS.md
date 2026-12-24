@@ -27,7 +27,7 @@ architecture.
 
 ## Stack
 
-- PHP 8.4+, Symfony 8.1, Doctrine ORM 3 (PostgreSQL / MySQL / MariaDB / SQLite)
+- PHP 8.4+, Symfony 8.2, Doctrine ORM 3 (PostgreSQL / MySQL / MariaDB / SQLite)
 - Doctrine Migrations, Doctrine Fixtures Bundle, Symfony Messenger, Symfony Workflow, Mercure
 - Frontend: Symfony AssetMapper (no npm bundler for app code), Tailwind via
   `symfonycasts/tailwind-bundle`, Stimulus controllers, Symfony UX (TwigComponents, Live

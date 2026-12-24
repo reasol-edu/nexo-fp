@@ -300,7 +300,7 @@
                     {% if row.withoutPositionTotal > 0 %}
                         <p class="mt-1 text-xs text-gray-700">
                             {{ 'groups.without_position'|trans({'%count%': row.withoutPositionTotal}, 'dashboard') }}:
-                            {{ row.withoutPositionIds|map(id => page.studentNames[id] ?? '—')|join(', ') }}{% if row.withoutPositionTotal > row.withoutPositionIds|length %}…{% endif %}
+                            {{ row.withoutPositionIds|map(id => (page.studentNames[id] ?? '—'))|join(', ') }}{% if row.withoutPositionTotal > row.withoutPositionIds|length %}…{% endif %}
                             {% if row.stayId %}<a href="{{ path('app_stays_show', {id: row.stayId, filtro: 'sin-puesto'}) }}" class="ml-1 font-medium text-plum-700 hover:underline">{{ 'attention.action.view'|trans({}, 'dashboard') }} →</a>{% endif %}
                         </p>
                     {% endif %}

@@ -1,5 +1,16 @@
 {% extends 'base.html.twig' %}
 
+{% macro nav_item(label, route, icon, current_route, prefix) %}
+    {% set is_active = current_route starts with prefix %}
+    <a href="{{ route }}"
+       {% if is_active %}aria-current="page"{% endif %}
+       class="{{ is_active ? 'bg-plum-800 text-white border-l-2 border-plum-300' : 'text-plum-300 hover:bg-plum-900 hover:text-white border-l-2 border-transparent' }}
+              group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150">
+        {{ ux_icon(icon, {class: 'h-5 w-5 shrink-0'}) }}
+        <span class="truncate">{{ label }}</span>
+    </a>
+{% endmacro %}
+
 {% block body %}
 {% set current_route = app.request.attributes.get('_route') %}
 {% set active_centre = active_centre() %}
@@ -83,17 +94,6 @@
 
         {# Navegación principal #}
         <nav class="flex-1 overflow-y-auto px-3 py-4">
-
-            {% macro nav_item(label, route, icon, current_route, prefix) %}
-                {% set is_active = current_route starts with prefix %}
-                <a href="{{ route }}"
-                   {{ is_active ? 'aria-current="page"' : '' }}
-                   class="{{ is_active ? 'bg-plum-800 text-white border-l-2 border-plum-300' : 'text-plum-300 hover:bg-plum-900 hover:text-white border-l-2 border-transparent' }}
-                          group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150">
-                    {{ ux_icon(icon, {class: 'h-5 w-5 shrink-0'}) }}
-                    <span class="truncate">{{ label }}</span>
-                </a>
-            {% endmacro %}
 
             {# Inicio #}
             {{ _self.nav_item(
