@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Las estancias se pueden ver en Google Calendar, Apple Calendar, Outlook o el móvil: en el calendario, «Verlo en mi calendario» genera una dirección personal que se puede anular. No incluye datos de estudiantes ni de empresas.
+- «Primeros pasos del curso» en Centro educativo: qué falta por preparar en el curso activo, con un enlace a cada tarea. Desaparece al completarla.
+- Icono de ayuda en la barra superior, que abre el apartado del manual de la pantalla en la que se está. La variable `APP_HELP_URL` permite usar una copia propia del manual.
 - El panel de Administración avisa cuando se publica una versión nueva. El servidor lo consulta en GitHub como mucho una vez al día, sin enviar datos de la instalación, y se puede desactivar con el ajuste global «Avisar de versiones nuevas».
 - Al elegir una contraseña se ve qué requisitos cumple mientras se escribe.
 - Los formularios de estancias, puestos, empresas y perfil avisan si se va a salir con cambios sin guardar.

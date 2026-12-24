@@ -60,6 +60,29 @@ class AcademicYearRepository extends ServiceEntityRepository
         ];
     }
 
+    /**
+     * Lo que hace falta para saber qué queda por preparar en un curso (App\Service\CentreSetupChecklist).
+     *
+     * @return array{teachers: int, levels: int, levels_without_coordinator: int, groups: int, groups_without_tutor: int, students: int, companies: int, stays: int}
+     */
+    public function countForSetup(AcademicYear $year): array
+    {
+        $em    = $this->getEntityManager();
+        $count = static fn (string $dql, ?EducationalCentre $centre = null) => (int) $em->createQuery($dql)
+            ->setParameter('id', ($centre ?? $year)->getId(), 'uuid')->getSingleScalarResult();
+
+        return [
+            'teachers'                   => $count('SELECT COUNT(t.id) FROM App\Entity\AcademicYear ay JOIN ay.teachers t WHERE ay.id = :id AND t.active = true'),
+            'levels'                     => $count('SELECT COUNT(l.id) FROM App\Entity\ProgrammeYear l JOIN l.programme p WHERE p.academicYear = :id'),
+            'levels_without_coordinator' => $count('SELECT COUNT(l.id) FROM App\Entity\ProgrammeYear l JOIN l.programme p WHERE p.academicYear = :id AND l.coordinators IS EMPTY'),
+            'groups'                     => $count('SELECT COUNT(g.id) FROM App\Entity\Group g JOIN g.programmeYear l JOIN l.programme p WHERE p.academicYear = :id'),
+            'groups_without_tutor'       => $count('SELECT COUNT(g.id) FROM App\Entity\Group g JOIN g.programmeYear l JOIN l.programme p WHERE p.academicYear = :id AND g.tutors IS EMPTY'),
+            'students'                   => $count('SELECT COUNT(DISTINCT s.id) FROM App\Entity\Student s JOIN s.groups g JOIN g.programmeYear l JOIN l.programme p WHERE p.academicYear = :id'),
+            'companies'                  => $count('SELECT COUNT(c.id) FROM App\Entity\Company c WHERE c.educationalCentre = :id', $year->getEducationalCentre()),
+            'stays'                      => $count('SELECT COUNT(s.id) FROM App\Entity\Stay s WHERE s.academicYear = :id'),
+        ];
+    }
+
     public function existsByCentreAndName(EducationalCentre $centre, string $name): bool
     {
         return $this->createQueryBuilder('ay')

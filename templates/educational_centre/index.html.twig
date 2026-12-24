@@ -12,6 +12,10 @@
         {% endif %}
     </div>
 
+    {% if setup_steps is not null %}
+        {{ include('educational_centre/_setup_checklist.html.twig', {steps: setup_steps}, with_context: false) }}
+    {% endif %}
+
     <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
 
         {# ── Docentes del curso ── equipo directivo y admins #}

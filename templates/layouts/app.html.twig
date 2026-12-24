@@ -262,6 +262,11 @@
                     </button>
                     <twig:NotificationBellComponent loading="defer" />
                 {% endif %}
+                <a href="{{ help_url(current_route) }}" target="_blank" rel="noopener noreferrer"
+                   class="rounded-lg p-3 text-gray-500 hover:bg-gray-100 hover:text-gray-700 transition-colors sm:p-2"
+                   title="{{ 'help'|trans({}, 'navigation') }}" aria-label="{{ 'help_new_tab'|trans({}, 'navigation') }}">
+                    {{ ux_icon('heroicons:question-mark-circle', {class: 'h-5 w-5'}) }}
+                </a>
             </div>
         </header>
 

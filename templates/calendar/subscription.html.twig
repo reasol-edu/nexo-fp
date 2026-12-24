@@ -1,0 +1,60 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block title %}{{ 'feed.title'|trans({}, 'calendar') }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="px-6 py-8 max-w-3xl mx-auto space-y-6">
+
+    <div>
+        <div class="flex items-center gap-2 text-sm text-gray-500 mb-1">
+            {% include 'components/_breadcrumb_home.html.twig' %}
+            <a href="{{ path('app_calendar') }}" class="hover:text-plum-600 transition-colors">{{ 'page_title'|trans({}, 'calendar') }}</a>
+            {{ ux_icon('heroicons:chevron-right', {class: 'h-4 w-4'}) }}
+        </div>
+        <h1 class="text-2xl font-bold text-gray-900">{{ 'feed.title'|trans({}, 'calendar') }}</h1>
+        <p class="mt-1 text-sm text-gray-500">{{ 'feed.subtitle'|trans({'%centre%': centre.name}, 'calendar') }}</p>
+    </div>
+
+    {% if url %}
+        <section class="rounded-2xl border border-plum-200 bg-white px-6 py-5 shadow-xs" aria-labelledby="feed-new">
+            <h2 id="feed-new" class="text-base font-semibold text-gray-900">{{ 'feed.new.title'|trans({}, 'calendar') }}</h2>
+            <p class="mt-1 text-sm text-amber-800">{{ 'feed.new.once'|trans({}, 'calendar') }}</p>
+            <label for="feed-url" class="mt-4 block text-sm font-medium text-gray-700">{{ 'feed.new.address'|trans({}, 'calendar') }}</label>
+            <div class="mt-1.5 flex flex-col gap-2 sm:flex-row" data-controller="clipboard" data-clipboard-copied-value="{{ 'feed.new.copied'|trans({}, 'calendar') }}">
+                <input id="feed-url" type="text" readonly value="{{ url }}" data-clipboard-target="source"
+                       class="min-w-0 flex-1 rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 font-mono text-xs text-gray-900 focus:outline-none focus:ring-3 focus:ring-plum-500/20">
+                <button type="button" data-action="clipboard#copy" data-clipboard-target="button"
+                        class="rounded-xl bg-plum-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-plum-700 transition-colors">{{ 'feed.new.copy'|trans({}, 'calendar') }}</button>
+            </div>
+            <p class="mt-3 text-sm"><a href="{{ webcal_url }}" class="inline-flex items-center font-medium text-plum-700 underline hover:text-plum-900">{{ 'feed.new.open'|trans({}, 'calendar') }}</a></p>
+            <p class="mt-3 text-sm text-gray-600">{{ 'feed.new.how'|trans({}, 'calendar') }}</p>
+        </section>
+    {% endif %}
+
+    <section class="rounded-2xl border border-gray-200 bg-white px-6 py-5 shadow-xs">
+        {% if feed %}
+            <p class="text-sm text-gray-700">{{ 'feed.active'|trans({'%date%': feed.createdAt|date('d/m/Y')}, 'calendar') }}</p>
+        {% else %}
+            <p class="text-sm text-gray-700">{{ 'feed.help'|trans({}, 'calendar') }}</p>
+        {% endif %}
+        <p class="mt-2 text-sm text-gray-500">{{ 'feed.privacy'|trans({}, 'calendar') }}</p>
+
+        {% if is_granted('IS_IMPERSONATOR') %}
+            <p class="mt-4 text-sm font-medium text-amber-800">{{ 'feed.impersonating'|trans({}, 'calendar') }}</p>
+        {% else %}
+            <form method="post" class="mt-4 flex flex-col gap-2 sm:flex-row">
+                <input type="hidden" name="_token" value="{{ csrf_token('calendar_feed') }}">
+                <button type="submit" formaction="{{ path('app_calendar_subscription_generate') }}"
+                        class="{{ feed ? 'border border-gray-200 bg-white text-gray-700 hover:bg-gray-50' : 'bg-plum-600 text-white hover:bg-plum-700' }} rounded-xl px-4 py-2.5 text-sm font-medium transition-colors">
+                    {{ (feed ? 'feed.regenerate' : 'feed.generate')|trans({}, 'calendar') }}
+                </button>
+                {% if feed %}
+                    <button type="submit" formaction="{{ path('app_calendar_subscription_disable') }}"
+                            class="rounded-xl border border-red-200 px-4 py-2.5 text-sm font-medium text-red-700 hover:bg-red-50 transition-colors">{{ 'feed.disable'|trans({}, 'calendar') }}</button>
+                {% endif %}
+            </form>
+            {% if feed %}<p class="mt-2 text-xs text-gray-500">{{ 'feed.regenerate_help'|trans({}, 'calendar') }}</p>{% endif %}
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

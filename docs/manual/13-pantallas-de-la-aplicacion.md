@@ -4,6 +4,9 @@ Referencia de las pantallas que usa el profesorado en el día a día y de lo que
 secciones de **Centro Educativo** y **Administración**, que solo ve quien administra el centro o la
 plataforma, se describen en la [parte de administración](20-administracion.md).
 
+El icono de **ayuda** (?) de la barra superior abre el apartado de este manual que explica la pantalla en la que
+estás.
+
 !!! info "Funciones comunes a todos los listados"
     Las tablas de estudiantes, empresas, puestos, centros y docentes comparten varias ayudas: se pueden
     **ordenar** pulsando en las cabeceras de columna (alterna ascendente/descendente), la paginación incluye
@@ -169,6 +172,17 @@ badge ámbar al final de cada barra indica el número de puestos pendientes de f
 
 La navegación mes a mes se realiza sin recarga completa de página. Cada barra enlaza directamente con el
 detalle de la estancia.
+
+### Ver las estancias en tu calendario
+
+Con **«Verlo en mi calendario»** generas una dirección personal para añadir las estancias del curso activo a
+Google Calendar, Apple Calendar, Outlook o el móvil, donde se actualizan solas (cada aplicación decide cada
+cuánto, normalmente varias horas). Solo aparecen las estancias que puedes ver, con su nombre, sus fechas y sus
+enseñanzas; nunca estudiantes ni empresas.
+
+La dirección se muestra **una sola vez**, al generarla. Cualquiera que la tenga puede leer ese calendario: si la
+has compartido por error, genera otra (la anterior deja de funcionar) o desactívala. También deja de
+funcionar si pierdes el acceso al centro.
 
 ## Empresas
 

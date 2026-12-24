@@ -9,6 +9,11 @@ siguiente y eliminar un curso. La preparación inicial, paso a paso, está en
 
 ![Centro educativo: docentes, oferta formativa, estudiantes y ajustes del centro](img/centro-educativo.png)
 
+Mientras falte algo por preparar en el curso activo, la pantalla empieza con la lista **Primeros pasos del
+curso**: docentes, oferta formativa, coordinación, tutores, estudiantes, empresas y primera estancia, con un
+enlace a cada tarea pendiente. Se actualiza sola a partir de los datos, desaparece al completarla y vuelve a
+aparecer al empezar un curso.
+
 Gestión interna del centro. Reúne en un único espacio:
 
 - **Docentes del curso:** alta, baja e importación del personal adscrito al curso activo.

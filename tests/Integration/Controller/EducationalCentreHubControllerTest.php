@@ -5,8 +5,15 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Controller;
 
 use App\Entity\AcademicYear;
+use App\Entity\Company;
 use App\Entity\EducationalCentre;
+use App\Entity\Group;
 use App\Entity\PersonName;
+use App\Entity\ProfessionalFamily;
+use App\Entity\Programme;
+use App\Entity\ProgrammeYear;
+use App\Entity\Stay;
+use App\Entity\Student;
 use App\Entity\Teacher;
 use App\Tests\Integration\ControllerTestCase;
 
@@ -37,6 +44,54 @@ class EducationalCentreHubControllerTest extends ControllerTestCase
         $this->client->request('GET', '/mi-centro');
 
         self::assertResponseIsSuccessful();
+    }
+
+    /** La lista se deduce de los datos del curso activo y desaparece cuando no queda nada. */
+    public function testTheSetupChecklistFollowsTheData(): void
+    {
+        $admin  = (new Teacher(new PersonName('Admin', 'User')))->setUsername('admin.hub')->setAdmin(true);
+        $centre = (new EducationalCentre())->setCode('41000001')->setName('IES Test')->setCity('Sevilla');
+        $year   = (new AcademicYear())->setName('2024-2025')->setEducationalCentre($centre);
+        $this->persist($admin, $centre, $year);
+        $centre->setActiveAcademicYear($year);
+        $this->flush();
+        $this->loginAs($admin, $centre, false);
+
+        $this->client->request('GET', '/mi-centro');
+        self::assertSelectorTextContains('[aria-labelledby="setup-title"]', '0 de 7 hechos');
+
+        // Las peticiones vacían el gestor de entidades: se vuelven a cargar.
+        $year   = $this->em->getRepository(AcademicYear::class)->findOneBy([]);
+        $admin  = $this->em->getRepository(Teacher::class)->findOneBy(['username' => 'admin.hub']);
+        self::assertNotNull($year);
+        self::assertNotNull($admin);
+        $family    = (new ProfessionalFamily())->setName('Informática')->setAcademicYear($year);
+        $programme = (new Programme())->setName('DAW')->setAcademicYear($year)->setProfessionalFamily($family);
+        $level     = (new ProgrammeYear())->setName('2.º DAW')->setProgramme($programme);
+        $group     = (new Group())->setName('2DAW')->setProgrammeYear($level);
+        $student   = (new Student(new PersonName('Eva', 'Gil')))->setStudentId('1')->addGroup($group);
+        $year->addTeacher($admin);
+        $this->persist($family, $programme, $level, $group, $student);
+
+        $this->client->request('GET', '/mi-centro');
+        self::assertSelectorTextContains('[aria-labelledby="setup-title"]', '3 de 7 hechos');
+        self::assertSelectorTextContains('[aria-labelledby="setup-title"]', 'Faltan 1 de 1 grupos.');
+
+        $year  = $this->em->getRepository(AcademicYear::class)->findOneBy([]);
+        $admin = $this->em->getRepository(Teacher::class)->findOneBy(['username' => 'admin.hub']);
+        $level = $this->em->getRepository(ProgrammeYear::class)->findOneBy([]);
+        self::assertNotNull($year);
+        self::assertNotNull($admin);
+        self::assertNotNull($level);
+        $level->addCoordinator($admin);
+        $this->em->getRepository(Group::class)->findOneBy([])?->addTutor($admin);
+        $company = (new Company())->setName('Alfa')->setVatNumber('B1')->setCity('Sevilla')->setEducationalCentre($year->getEducationalCentre());
+        $stay    = (new Stay())->setName('E1')->setAcademicYear($year)->addProgrammeYear($level)
+            ->setStartDate(new \DateTimeImmutable('2025-03-01'))->setEndDate(new \DateTimeImmutable('2025-06-01'));
+        $this->persist($company, $stay);
+
+        $this->client->request('GET', '/mi-centro');
+        self::assertSelectorNotExists('[aria-labelledby="setup-title"]');
     }
 
     public function testIndexRendersPageForEquipoDirectivo(): void

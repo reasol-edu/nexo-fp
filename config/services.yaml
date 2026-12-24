@@ -37,6 +37,10 @@ parameters:
     # un volumen; en el binario nativo y en Ubuntu Server los scripts la apuntan a data/backups con APP_BACKUP_DIR.
     env(APP_BACKUP_DIR): "%kernel.project_dir%/var/backups"
     app.backup_dir:             "%env(APP_BACKUP_DIR)%"
+    # Manual en web al que llevan los enlaces de ayuda (App\Service\HelpLinks). Una instalación sin salida a Internet puede
+    # servir una copia propia (nexo-fp-manual-web-*.zip de cada release).
+    env(APP_HELP_URL): "https://reasol-edu.github.io/nexo-fp/"
+    app.help_url:               "%env(APP_HELP_URL)%"
     # Pequeños datos del sistema en marcha (última copia automática, señal de vida del worker): ficheros compartidos por la
     # web, la consola y el worker (ver App\Service\SystemState).
     app.state_dir:              "%kernel.project_dir%/var/state"

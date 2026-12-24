@@ -587,6 +587,23 @@ const TESTS = [
     },
   },
   {
+    name: 'calendario en otras aplicaciones: genera la dirección, la muestra una vez y la desactiva',
+    run: async (page) => {
+      await page.goto(`${BASE}/calendario`, { waitUntil: 'networkidle' });
+      await page.click('a[href="/calendario/suscripcion"]');
+      await page.click('button[formaction$="/generar"]');
+      await page.waitForLoadState('networkidle');
+      const url = await page.inputValue('#feed-url');
+      const ics = await (await page.request.get(url)).text();
+      assert(ics.startsWith('BEGIN:VCALENDAR') && ics.includes('BEGIN:VEVENT'), 'la dirección no devuelve un calendario con estancias');
+      await auditA11y(page, 'suscripcion-calendario', '/calendario/suscripcion');
+      assert((await page.locator('#feed-url').count()) === 0, 'la dirección se vuelve a mostrar');
+      await page.click('button[formaction$="/desactivar"]');
+      await page.waitForLoadState('networkidle');
+      assert((await page.request.get(url)).status() === 404, 'la dirección sigue funcionando tras desactivarla');
+    },
+  },
+  {
     name: '«Acceder como» y volver: formularios con token',
     run: async (page) => {
       await page.goto(`${BASE}/admin/docentes`, { waitUntil: 'networkidle' });

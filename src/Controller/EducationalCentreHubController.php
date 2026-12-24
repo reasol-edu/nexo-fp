@@ -8,6 +8,7 @@ use App\Repository\CompanyRepository;
 use App\Repository\StayRepository;
 use App\Repository\TeacherRepository;
 use App\Security\Voter\EducationalCentreVoter;
+use App\Service\CentreSetupChecklist;
 use App\Service\TenantContext;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
@@ -25,7 +26,7 @@ class EducationalCentreHubController extends AbstractController
     ) {}
 
     #[Route('/mi-centro', name: 'app_educational_centre_index')]
-    public function index(): Response
+    public function index(CentreSetupChecklist $setup): Response
     {
         $centre = $this->tenantContext->getSelectedCentre();
         if ($centre === null) {
@@ -36,6 +37,7 @@ class EducationalCentreHubController extends AbstractController
 
         return $this->render('educational_centre/index.html.twig', [
             'centre' => $centre,
+            'setup_steps' => $setup->build($centre),
         ]);
     }
 
