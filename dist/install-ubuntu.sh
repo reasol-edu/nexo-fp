@@ -238,16 +238,24 @@ export MERCURE_PUBLIC_URL="${MERCURE_PUBLIC_URL:-/.well-known/mercure}"
 mkdir -p "${DATA}"
 
 # Generar APP_SECRET en el primer arranque y guardarlo en data/.secret
-if [[ ! -f "${DATA}/.secret" ]]; then
+# («-s»: también si el fichero existe pero está vacío). Los secretos y app/.env solo los lee su dueño.
+umask 077
+if [[ ! -s "${DATA}/.secret" ]]; then
     "${FP}" php-cli -r 'echo bin2hex(random_bytes(32));' > "${DATA}/.secret"
 fi
 export APP_SECRET="$(< "${DATA}/.secret")"
 
 # Generar MERCURE_JWT_SECRET en el primer arranque y guardarlo en data/.mercure_secret
-if [[ ! -f "${DATA}/.mercure_secret" ]]; then
+if [[ ! -s "${DATA}/.mercure_secret" ]]; then
     "${FP}" php-cli -r 'echo bin2hex(random_bytes(32));' > "${DATA}/.mercure_secret"
 fi
 export MERCURE_JWT_SECRET="$(< "${DATA}/.mercure_secret")"
+if [[ -z "${APP_SECRET}" || -z "${MERCURE_JWT_SECRET}" ]]; then
+    echo "ERROR: no se han podido generar los secretos en ${DATA}." >&2
+    exit 1
+fi
+chmod 600 "${DATA}/.secret" "${DATA}/.mercure_secret"
+if [[ -f "${APP}/.env" ]]; then chmod 600 "${APP}/.env"; fi
 
 # Escribir app/.env para que Symfony lo lea vía bootEnv (requerido por el binario)
 cat > "${APP}/.env" << EOF
@@ -273,6 +281,7 @@ MERCURE_URL=${MERCURE_URL}
 MERCURE_PUBLIC_URL=${MERCURE_PUBLIC_URL}
 MERCURE_JWT_SECRET=${MERCURE_JWT_SECRET}
 EOF
+umask 022
 
 # Inicializar: migraciones, datos por defecto y caché de producción
 cd "${APP}"
@@ -322,7 +331,7 @@ export MERCURE_URL="${MERCURE_URL:-${DEFAULT_URI}/.well-known/mercure}"
 export MERCURE_PUBLIC_URL="${MERCURE_PUBLIC_URL:-/.well-known/mercure}"
 
 # Esperar a que nexo-start.sh haya generado los secretos (primer arranque)
-until [[ -f "${DATA}/.secret" && -f "${DATA}/.mercure_secret" ]]; do
+until [[ -s "${DATA}/.secret" && -s "${DATA}/.mercure_secret" ]]; do
     sleep 1
 done
 export APP_SECRET="$(< "${DATA}/.secret")"

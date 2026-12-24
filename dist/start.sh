@@ -43,18 +43,27 @@ export MERCURE_PUBLIC_URL="${MERCURE_PUBLIC_URL:-/.well-known/mercure}"
 mkdir -p "${DATA}"
 
 # -- APP_SECRET: generar en el primer arranque ----------------------------------
-if [[ ! -f "${DATA}/.secret" ]]; then
+# «-s»: también si el fichero existe pero está vacío (una generación interrumpida); sin
+# secreto, las sesiones y los formularios quedarían sin protección. Solo los lee su dueño.
+umask 077
+if [[ ! -s "${DATA}/.secret" ]]; then
     echo "Generando APP_SECRET..."
     "${FP}" php-cli -r 'echo bin2hex(random_bytes(32));' 2>/dev/null > "${DATA}/.secret"
 fi
 export APP_SECRET="$(cat "${DATA}/.secret")"
 
 # -- MERCURE_JWT_SECRET: generar en el primer arranque --------------------------
-if [[ ! -f "${DATA}/.mercure_secret" ]]; then
+if [[ ! -s "${DATA}/.mercure_secret" ]]; then
     echo "Generando MERCURE_JWT_SECRET..."
     "${FP}" php-cli -r 'echo bin2hex(random_bytes(32));' 2>/dev/null > "${DATA}/.mercure_secret"
 fi
 export MERCURE_JWT_SECRET="$(cat "${DATA}/.mercure_secret")"
+if [[ -z "${APP_SECRET}" || -z "${MERCURE_JWT_SECRET}" ]]; then
+    echo "ERROR: no se han podido generar los secretos en ${DATA}." >&2
+    exit 1
+fi
+chmod 600 "${DATA}/.secret" "${DATA}/.mercure_secret"
+if [[ -f "${APP}/.env" ]]; then chmod 600 "${APP}/.env"; fi
 
 # -- .env: exponer variables a PHP (bootEnv requiere el fichero .env) -----------
 cat > "${APP}/.env" <<EOF
@@ -79,6 +88,7 @@ MERCURE_URL=${MERCURE_URL}
 MERCURE_PUBLIC_URL=${MERCURE_PUBLIC_URL}
 MERCURE_JWT_SECRET=${MERCURE_JWT_SECRET}
 EOF
+umask 022
 
 # -- Caché: limpiar posibles compilaciones parciales de arranques anteriores -----
 rm -rf "${APP}/var/cache/"
