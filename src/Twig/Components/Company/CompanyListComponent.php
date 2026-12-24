@@ -15,6 +15,7 @@ use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
+use Symfony\UX\LiveComponent\Attribute\PostHydrate;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 #[AsLiveComponent]
@@ -40,6 +41,8 @@ class CompanyListComponent extends AbstractController
         private readonly AppSettings $appSettings,
     ) {}
 
+    /** También en cada petición AJAX: el centro activo o los permisos pueden haber cambiado desde que se abrió la página. */
+    #[PostHydrate]
     public function mount(): void
     {
         $centre = $this->tenantContext->getSelectedCentre();

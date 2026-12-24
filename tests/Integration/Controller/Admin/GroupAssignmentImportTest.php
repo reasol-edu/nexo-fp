@@ -42,6 +42,7 @@ class GroupAssignmentImportTest extends ControllerTestCase
         $this->smr = (new Group())->setName('SMR1A')->setProgrammeYear($level);
         $this->ana  = (new Teacher(new PersonName('Ana', 'Alonso Gil')))->setUsername('ana.alonso');
         $this->beto = (new Teacher(new PersonName('Beto', 'Bravo Sanz')))->setUsername('beto.bravo');
+        $year->addTeacher($this->ana)->addTeacher($this->beto);
 
         $this->persist($admin, $centre, $year, $family, $programme, $level, $this->daw, $this->smr, $this->ana, $this->beto);
         $centre->setActiveAcademicYear($year);

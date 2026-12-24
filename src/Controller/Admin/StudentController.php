@@ -13,6 +13,7 @@ use App\Repository\GroupRepository;
 use App\Repository\StudentRepository;
 use App\Service\CsvTemplateResponse;
 use App\Service\TenantContext;
+use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -112,7 +113,7 @@ class StudentController extends AbstractController
     {
         $centre  = $this->requireCentre($centreId);
         $this->denyIfViewingPastYear($centre);
-        $student = $this->requireStudent($id);
+        $student = $this->requireStudent($centre, $id);
 
         $centreGroupsById = $this->indexGroupsById($centre);
 
@@ -531,16 +532,25 @@ class StudentController extends AbstractController
     {
         $centre  = $this->requireCentre($centreId);
         $this->denyIfViewingPastYear($centre);
-        $student = $this->requireStudent($id);
+        $student = $this->requireStudent($centre, $id);
 
         if (!$this->isCsrfTokenValid('delete_student_' . $student->getId(), $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException();
         }
 
-        $this->em->remove($student);
-        $this->em->flush();
+        if ($this->students->isInAnotherCentre($student, $centre)) {
+            $this->addFlash('error', $this->t('student.flash.delete_shared'));
 
-        $this->addFlash('success', $this->t('student.flash.deleted'));
+            return $this->redirectToRoute('app_admin_students_index', ['centreId' => $centre->getId()]);
+        }
+
+        try {
+            $this->em->remove($student);
+            $this->em->flush();
+            $this->addFlash('success', $this->t('student.flash.deleted'));
+        } catch (ForeignKeyConstraintViolationException) {
+            $this->addFlash('error', $this->t('student.flash.delete_in_use'));
+        }
 
         return $this->redirectToRoute('app_admin_students_index', ['centreId' => $centre->getId()]);
     }
@@ -574,10 +584,13 @@ class StudentController extends AbstractController
         }
     }
 
-    private function requireStudent(string $id): Student
+    /** El estudiante, si es del centro. Uno sin ningún grupo en ninguna parte no es de nadie: se admite. */
+    private function requireStudent(EducationalCentre $centre, string $id): Student
     {
         $student = $this->students->findById($id);
-        if ($student === null) {
+        if ($student === null
+            || (!$this->students->isInCentre($student, $centre) && $this->students->isInAnotherCentre($student, $centre))
+        ) {
             throw $this->createNotFoundException();
         }
 

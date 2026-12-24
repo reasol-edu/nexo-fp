@@ -864,9 +864,12 @@ class StayController extends AbstractController
         // Puestos del origen que se pueden copiar y los niveles con los que quedarían en esta estancia.
         $rows = [];
         if ($source !== null) {
+            // Los puestos libres de la otra estancia solo los ve quien puede verlos en ella.
+            $seesFree = $this->isGranted(StayVoter::VIEW_UNASSIGNED, $source);
             foreach ($this->positions->findByStayOrdered($source) as $position) {
                 $workcenter = $position->getWorkcenter();
                 if ($workcenter === null
+                    || (!$seesFree && $position->getStudent() === null)
                     || ($allowedWorkcenterIds !== null && !isset($allowedWorkcenterIds[$workcenter->getId()->toRfc4122()]))
                 ) {
                     continue;
@@ -1308,6 +1311,12 @@ class StayController extends AbstractController
                 $workcenter = $this->workcenters->findByCentreAndId($centre, $values['workcenter_id']);
                 if ($workcenter === null) {
                     $errors['workcenter_id'] = $this->t('stays.error.workcenter_invalid');
+                } elseif ($values['workcenter_id'] !== $currentWorkcenterId
+                    && !$this->isGranted(StayVoter::MANAGE, $stay)
+                    && !$workcenter->getCompany()->getLiaisons()->contains($actor)
+                ) {
+                    // Un docente de enlace solo oferta puestos en sus empresas, igual que al crearlos.
+                    $errors['workcenter_id'] = $this->t('stays.error.workcenter_invalid');
                 }
             }
 
@@ -1357,7 +1366,9 @@ class StayController extends AbstractController
             // Validate academic tutor (optional)
             $academicTutor = null;
             if ($values['academic_tutor_id'] !== '') {
-                $academicTutor = $this->teachers->findById($values['academic_tutor_id']);
+                $academicTutor = $values['academic_tutor_id'] === $currentTutorId
+                    ? $currentTutor
+                    : $this->teachers->findByCentreAndId($centre, $values['academic_tutor_id']);
                 if ($academicTutor === null) {
                     $errors['academic_tutor_id'] = $this->t('stays.error.tutor_invalid');
                 }

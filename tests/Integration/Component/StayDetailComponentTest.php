@@ -110,6 +110,7 @@ class StayDetailComponentTest extends ControllerTestCase
         [$admin, $stay, $student, $position] = $this->makeScenario();
         $tutor = (new Teacher(new PersonName('Luisa', 'Gomez')))->setUsername('tutor.1');
         $position->setStudent($student);
+        $stay->getAcademicYear()->addTeacher($tutor);
         $this->persist($tutor);
 
         $component = $this->createLiveComponent(
@@ -554,6 +555,7 @@ class StayDetailComponentTest extends ControllerTestCase
         $second = (new TrainingPosition())->setStay($stay)->setWorkcenter($position->getWorkcenter());
         $this->persist($second);
         $tutor = (new Teacher(new PersonName('Luisa', 'Gomez')))->setUsername('tutor.masivo');
+        $stay->getAcademicYear()->addTeacher($tutor);
         $this->persist($tutor);
         $other = (new Student(new PersonName('Luis', 'Perez')))->setStudentId('2024-077');
         $stay->addStudent($other);
@@ -584,6 +586,7 @@ class StayDetailComponentTest extends ControllerTestCase
         [$admin, $stay, $student, $position] = $this->makeScenario();
         $previous = (new Teacher(new PersonName('Ana', 'Ruiz')))->setUsername('tutor.previo');
         $newTutor = (new Teacher(new PersonName('Luisa', 'Gomez')))->setUsername('tutor.nuevo');
+        $stay->getAcademicYear()->addTeacher($previous)->addTeacher($newTutor);
         $this->persist($previous, $newTutor);
         $position->setStudent($student)->setAcademicTutor($previous);
         $this->flush();
@@ -610,6 +613,7 @@ class StayDetailComponentTest extends ControllerTestCase
     {
         [$admin, $stay, $student, $position] = $this->makeScenario();
         $tutor = (new Teacher(new PersonName('Luisa', 'Gomez')))->setUsername('tutor.deshacer');
+        $stay->getAcademicYear()->addTeacher($tutor);
         $this->persist($tutor);
         $position->setStudent($student)->setAcademicTutor($tutor);
         $this->flush();

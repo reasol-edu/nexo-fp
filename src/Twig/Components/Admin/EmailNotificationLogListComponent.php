@@ -16,6 +16,7 @@ use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
+use Symfony\UX\LiveComponent\Attribute\PostHydrate;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
@@ -57,13 +58,19 @@ class EmailNotificationLogListComponent extends AbstractController
 
     public function mount(?EducationalCentre $centre = null): void
     {
-        if ($centre === null) {
+        $this->centre = $centre;
+        $this->authorize();
+    }
+
+    /** También en cada petición AJAX: el estado firmado de la página sigue valiendo aunque se pierdan los permisos. */
+    #[PostHydrate]
+    public function authorize(): void
+    {
+        if ($this->centre === null) {
             $this->denyAccessUnlessGranted('ROLE_ADMIN');
         } else {
-            $this->denyAccessUnlessGranted(EducationalCentreVoter::SECTION, $centre);
+            $this->denyAccessUnlessGranted(EducationalCentreVoter::SECTION, $this->centre);
         }
-
-        $this->centre = $centre;
     }
 
     /** @return Paginator<EmailNotificationLog> */

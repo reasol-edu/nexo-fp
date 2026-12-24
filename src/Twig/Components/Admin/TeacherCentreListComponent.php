@@ -16,6 +16,7 @@ use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
+use Symfony\UX\LiveComponent\Attribute\PostHydrate;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 #[AsLiveComponent]
@@ -40,8 +41,15 @@ class TeacherCentreListComponent extends AbstractController
 
     public function mount(EducationalCentre $centre): void
     {
-        $this->denyAccessUnlessGranted(EducationalCentreVoter::SECTION, $centre);
         $this->centre = $centre;
+        $this->authorize();
+    }
+
+    /** También en cada petición AJAX: el estado firmado de la página sigue valiendo aunque se pierdan los permisos. */
+    #[PostHydrate]
+    public function authorize(): void
+    {
+        $this->denyAccessUnlessGranted(EducationalCentreVoter::SECTION, $this->centre);
     }
 
     /** @return Paginator<Teacher> */

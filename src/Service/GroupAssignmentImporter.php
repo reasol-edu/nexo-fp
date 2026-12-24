@@ -14,7 +14,7 @@ use App\Repository\TeacherRepository;
  *
  * Tiene tres pasos para poder mostrar una vista previa: {@see parse()} lee el fichero, {@see plan()}
  * calcula qué haría con cada fila y {@see apply()} lo ejecuta solo para las filas marcadas. El docente se
- * busca por nombre y apellidos exactos y el grupo por nombre exacto entre los del curso activo.
+ * busca por nombre y apellidos exactos y el grupo por nombre exacto, ambos solo entre los del curso activo.
  */
 final class GroupAssignmentImporter
 {
@@ -96,6 +96,7 @@ final class GroupAssignmentImporter
             $groupsByName[mb_strtolower($group->getName())] = $group;
         }
 
+        $year = $centre->requireActiveAcademicYear();
         $plan = [];
         foreach ($rows as $row) {
             $key   = self::key($row['group'], $row['teacher']);
@@ -105,7 +106,7 @@ final class GroupAssignmentImporter
                 continue;
             }
 
-            $teacher = $this->teachers->findByFullName($row['firstName'], $row['lastName']);
+            $teacher = $this->teachers->findByAcademicYearAndFullName($year, $row['firstName'], $row['lastName']);
             if ($teacher === null) {
                 $plan[] = new GroupAssignmentRow($key, $row['group'], $row['teacher'], GroupAssignmentRow::UNKNOWN_TEACHER, $group, null);
                 continue;

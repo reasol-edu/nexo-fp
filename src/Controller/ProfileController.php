@@ -77,13 +77,20 @@ class ProfileController extends AbstractController
                 $errors['email'] = $this->t('profile.error.email_taken');
             }
 
-            if (!$teacher->isExternal() && $values['new_password'] !== '') {
+            // El correo sirve para restablecer la contraseña, así que cambiarlo exige lo mismo que cambiarla:
+            // una sesión abierta y desatendida no debe bastar para quedarse con la cuenta.
+            $changesPassword = !$teacher->isExternal() && $values['new_password'] !== '';
+            $changesEmail    = !$teacher->isExternal() && $teacher->getPassword() !== null
+                && $values['email'] !== '' && $values['email'] !== $teacher->getEmail();
+            if ($changesPassword || $changesEmail) {
                 if ($values['current_password'] === '') {
                     $errors['current_password'] = $this->t('profile.error.current_password_required');
                 } elseif (!$this->hasher->isPasswordValid($teacher, $values['current_password'])) {
                     $errors['current_password'] = $this->t('profile.error.current_password_invalid');
                 }
+            }
 
+            if ($changesPassword) {
                 if (($policyViolation = $this->passwordPolicy->firstViolationKey($values['new_password'], $teacher->getUsername())) !== null) {
                     $errors['new_password'] = $this->translator->trans(
                         $policyViolation,
@@ -117,8 +124,11 @@ class ProfileController extends AbstractController
                     $this->addFlash('success', $this->t('profile.flash.saved'));
                 }
 
-                if (!$teacher->isExternal() && $values['new_password'] !== '') {
-                    $teacher->setPassword($this->hasher->hashPassword($teacher, $values['new_password']));
+                if ($changesPassword) {
+                    // Un enlace de restablecimiento pedido antes del cambio deja de valer.
+                    $teacher->setPassword($this->hasher->hashPassword($teacher, $values['new_password']))
+                        ->setPasswordResetToken(null)
+                        ->setPasswordResetTokenExpiresAt(null);
                     $this->em->flush();
                 }
 

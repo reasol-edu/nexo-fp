@@ -143,6 +143,7 @@ class ImportTemplateTest extends ControllerTestCase
     {
         $marta = (new Teacher(new PersonName('Marta', 'Pérez Gómez')))->setUsername('mperez001');
         $pablo = (new Teacher(new PersonName('Pablo', 'Sánchez Ruiz')))->setUsername('psanchez002');
+        $this->group->getProgrammeYear()->getProgramme()->getAcademicYear()->addTeacher($marta)->addTeacher($pablo);
         $this->persist($marta, $pablo);
 
         $this->client->request('GET', "/admin/centros/{$this->centreId}/docentes-curso/importar-asignaciones/plantilla");

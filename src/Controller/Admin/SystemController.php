@@ -80,6 +80,9 @@ class SystemController extends AbstractController
             return $this->redirectToRoute('app_admin_system');
         }
 
+        // Está en la carpeta temporal compartida de la máquina hasta que termina la descarga.
+        @chmod($result->path, 0o600);
+
         $this->activityLog->log('backup.downloaded', [
             'version'   => $this->appVersion,
             'tables'    => $result->tableCount(),
@@ -164,6 +167,7 @@ class SystemController extends AbstractController
         }
 
         $this->library->delete($stored->name);
+        $this->activityLog->log('backup.deleted', ['name' => $stored->name]);
         $this->addFlash('success', $this->translator->trans('system.copies.deleted', ['%name%' => $stored->name], 'admin'));
 
         return $this->redirectToRoute('app_admin_system');

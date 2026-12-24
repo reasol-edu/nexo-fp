@@ -40,6 +40,7 @@ use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
+use Symfony\UX\LiveComponent\Attribute\PostHydrate;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 #[AsLiveComponent]
@@ -74,6 +75,21 @@ class StayDetailComponent extends AbstractController
         private readonly \App\Repository\StudentYearProfileRepository $profiles,
         private readonly \App\Repository\StudentRepository $students,
     ) {}
+
+    /**
+     * En cada petición AJAX (la primera carga ya la autoriza StayController): el estado firmado de la página
+     * sigue valiendo aunque quien la tiene abierta haya dejado de poder ver la estancia.
+     */
+    #[PostHydrate]
+    public function authorize(): void
+    {
+        $stay = $this->stays->findById($this->stayId);
+        if ($stay === null) {
+            throw $this->createNotFoundException('Stay not found: ' . $this->stayId);
+        }
+
+        $this->denyAccessUnlessGranted(StayVoter::VIEW, $stay);
+    }
 
     /** @return array<string, mixed> */
     public function getData(): array
@@ -813,7 +829,7 @@ class StayDetailComponent extends AbstractController
         }
 
         $changed = false;
-        if ($tutorId !== '' && ($tutor = $this->teachers->findById($tutorId)) !== null) {
+        if ($tutorId !== '' && ($tutor = $this->findTeacher($stay, $tutorId)) !== null) {
             $position->setAcademicTutor($tutor);
             $changed = true;
         }
@@ -939,7 +955,7 @@ class StayDetailComponent extends AbstractController
 
         $teacher = null;
         if ($op === 'tutor') {
-            $teacher = $teacherId !== '' ? $this->teachers->findById($teacherId) : null;
+            $teacher = $teacherId !== '' ? $this->findTeacher($stay, $teacherId) : null;
             if ($teacher === null) {
                 return null;
             }
@@ -1043,7 +1059,7 @@ class StayDetailComponent extends AbstractController
 
             $tutorId = (string) ($entry['tutor'] ?? '');
             if (($position->getAcademicTutor()?->getId()->toRfc4122() ?? '') !== $tutorId) {
-                $tutor = $tutorId !== '' ? $this->teachers->findById($tutorId) : null;
+                $tutor = $tutorId !== '' ? $this->findTeacher($stay, $tutorId) : null;
                 if ($tutorId === '' || $tutor !== null) {
                     $position->setAcademicTutor($tutor);
                     $changed = true;
@@ -1062,6 +1078,12 @@ class StayDetailComponent extends AbstractController
         $this->toast('stays.toast.bulk_undone', ['%count%' => $restored]);
 
         return null;
+    }
+
+    /** Un docente del centro de la estancia (los ids llegan del navegador: nunca se enlaza a alguien ajeno). */
+    private function findTeacher(Stay $stay, string $teacherId): ?Teacher
+    {
+        return $this->teachers->findByCentreAndId($stay->getAcademicYear()->getEducationalCentre(), $teacherId);
     }
 
     private function assignTutor(TrainingPosition $position, ?Teacher $teacher): bool
@@ -1100,7 +1122,7 @@ class StayDetailComponent extends AbstractController
             throw new AccessDeniedException();
         }
 
-        $teacher = $this->teachers->findById($teacherId);
+        $teacher = $this->findTeacher($stay, $teacherId);
         if ($teacher === null) {
             return null;
         }
@@ -1142,7 +1164,7 @@ class StayDetailComponent extends AbstractController
                 break;
             }
         }
-        $teacher = $this->teachers->findById($teacherId);
+        $teacher = $this->findTeacher($stay, $teacherId);
         if ($group === null || $teacher === null || !$group->getTeachers()->contains($teacher)) {
             return null;
         }

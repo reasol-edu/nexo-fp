@@ -12,6 +12,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
+use Symfony\UX\LiveComponent\Attribute\PostHydrate;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 #[AsLiveComponent]
@@ -49,6 +50,8 @@ class StayCalendarComponent extends AbstractController
         private readonly ClockInterface $clock,
     ) {}
 
+    /** También en cada petición AJAX, donde el navegador puede enviar cualquier valor. */
+    #[PostHydrate]
     public function mount(): void
     {
         $today = $this->clock->now();

@@ -29,6 +29,18 @@ class SettingDefinitionRepository extends ServiceEntityRepository
         return $result;
     }
 
+    /** La definición de ese ajuste, solo si se puede configurar en el ámbito indicado. */
+    public function findByKeyAndScope(string $key, string $scope): ?SettingDefinition
+    {
+        foreach ($this->findByScope($scope) as $definition) {
+            if ($definition->getKey() === $key) {
+                return $definition;
+            }
+        }
+
+        return null;
+    }
+
     /** @return list<SettingDefinition> */
     public function findByScope(string $scope): array
     {

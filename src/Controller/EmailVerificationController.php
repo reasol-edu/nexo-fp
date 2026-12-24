@@ -38,7 +38,19 @@ class EmailVerificationController extends AbstractController
             return $this->redirectToRoute('app_profile');
         }
 
-        $teacher->setEmail($teacher->getPendingEmail())
+        // Entre la solicitud y la verificación, otra cuenta (o Administración) puede haber ocupado el correo.
+        $pendingEmail = $teacher->getPendingEmail();
+        if ($pendingEmail === null || $repo->isEmailTakenByAnother($pendingEmail, $teacher)) {
+            $teacher->setPendingEmail(null)
+                ->setEmailVerificationToken(null)
+                ->setEmailVerificationTokenExpiresAt(null);
+            $em->flush();
+            $this->addFlash('error', $translator->trans('profile.error.email_taken', [], 'messages'));
+
+            return $this->redirectToRoute('app_profile');
+        }
+
+        $teacher->setEmail($pendingEmail)
             ->setPendingEmail(null)
             ->setEmailVerificationToken(null)
             ->setEmailVerificationTokenExpiresAt(null);

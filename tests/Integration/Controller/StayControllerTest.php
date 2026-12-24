@@ -1160,6 +1160,7 @@ class StayControllerTest extends ControllerTestCase
         $workcenter = $this->makeWorkcenter($company);
         $position   = $this->makePosition($stay, $workcenter);
         $tutor      = $this->makeTeacher('tutora.ok')->setEmail('tutora.ok@test.local');
+        $year->addTeacher($tutor);
         $worker     = new \App\Entity\Worker(new PersonName('Maria', 'Garcia'));
         $worker->setNationalIdNumber('12345678A');
         $company->addWorker($worker);
@@ -1662,6 +1663,7 @@ class StayControllerTest extends ControllerTestCase
         $workcenter = $this->makeWorkcenter($company);
         $position   = $this->makePosition($stay, $workcenter);
         $tutor      = $this->makeTeacher('tutora.notif')->setEmail('tutora@test.local');
+        $year->addTeacher($tutor);
         $this->persist($admin, $centre, $year, $family, $programme, $stay, $company, $workcenter, $position, $tutor);
         $centre->setActiveAcademicYear($year);
         $this->flush();
@@ -1696,6 +1698,7 @@ class StayControllerTest extends ControllerTestCase
         $workcenter = $this->makeWorkcenter($company);
         $position   = $this->makePosition($stay, $workcenter);
         $tutor      = $this->makeTeacher('tutora.notif')->setEmail('tutora@test.local');
+        $year->addTeacher($tutor);
         $position->setAcademicTutor($tutor);
         $this->persist($admin, $centre, $year, $family, $programme, $stay, $company, $workcenter, $position, $tutor);
         $centre->setActiveAcademicYear($year);

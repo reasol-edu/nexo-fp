@@ -141,6 +141,60 @@ class StudentRepository extends ServiceEntityRepository
         return $this->findOneBy(['studentId' => $studentId]);
     }
 
+    /**
+     * Estudiantes con alguno de esos NIE, con sus grupos cargados, indexados por NIE.
+     *
+     * @param list<string> $studentIds
+     * @return array<string, Student>
+     */
+    public function findByStudentIds(array $studentIds): array
+    {
+        $found = [];
+        foreach (array_chunk(array_values(array_unique($studentIds)), 500) as $chunk) {
+            /** @var list<Student> $students */
+            $students = $this->createQueryBuilder('s')
+                ->leftJoin('s.groups', 'g')->addSelect('g')
+                ->where('s.studentId IN (:ids)')
+                ->setParameter('ids', $chunk)
+                ->getQuery()
+                ->getResult();
+            foreach ($students as $student) {
+                $found[$student->getStudentId()] = $student;
+            }
+        }
+
+        return $found;
+    }
+
+    /** ¿Tiene o ha tenido el estudiante algún grupo en el centro (en cualquier curso)? */
+    public function isInCentre(Student $student, EducationalCentre $centre): bool
+    {
+        return $this->countGroupsByCentre($student, $centre, '=') > 0;
+    }
+
+    /** ¿Tiene o ha tenido el estudiante algún grupo en un centro distinto? */
+    public function isInAnotherCentre(Student $student, EducationalCentre $centre): bool
+    {
+        return $this->countGroupsByCentre($student, $centre, '<>') > 0;
+    }
+
+    /** @param '='|'<>' $operator */
+    private function countGroupsByCentre(Student $student, EducationalCentre $centre, string $operator): int
+    {
+        return (int) $this->createQueryBuilder('s')
+            ->select('COUNT(g.id)')
+            ->join('s.groups', 'g')
+            ->join('g.programmeYear', 'py')
+            ->join('py.programme', 'prog')
+            ->join('prog.academicYear', 'ay')
+            ->where('s.id = :student')
+            ->andWhere('ay.educationalCentre ' . $operator . ' :centre')
+            ->setParameter('student', $student->getId(), 'uuid')
+            ->setParameter('centre', $centre->getId(), 'uuid')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
     /** ¿Tiene el estudiante algún grupo en una enseñanza del curso? */
     public function isInYear(Student $student, AcademicYear $year): bool
     {

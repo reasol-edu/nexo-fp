@@ -186,14 +186,24 @@ class Teacher implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
+    /**
+     * Hash con el que se guardan los tokens de los enlaces de un solo uso: quien lea la base de datos o una
+     * copia de seguridad no puede usarlos. Son aleatorios de 256 bits, así que basta un hash rápido.
+     */
+    public static function hashToken(string $token): string
+    {
+        return hash('sha256', $token);
+    }
+
     public function getEmailVerificationToken(): ?string
     {
         return $this->emailVerificationToken;
     }
 
+    /** Recibe el token que va en el enlace del correo; solo se guarda su hash ({@see self::hashToken()}). */
     public function setEmailVerificationToken(?string $token): static
     {
-        $this->emailVerificationToken = $token;
+        $this->emailVerificationToken = $token !== null ? self::hashToken($token) : null;
 
         return $this;
     }
@@ -221,9 +231,10 @@ class Teacher implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->passwordResetToken;
     }
 
+    /** Recibe el token que va en el enlace del correo; solo se guarda su hash ({@see self::hashToken()}). */
     public function setPasswordResetToken(?string $token): static
     {
-        $this->passwordResetToken = $token;
+        $this->passwordResetToken = $token !== null ? self::hashToken($token) : null;
 
         return $this;
     }

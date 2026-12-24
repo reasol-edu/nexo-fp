@@ -288,7 +288,7 @@ class CentreTeacherControllerTest extends ControllerTestCase
             'last_name'   => 'Garcia',
             'username'    => 'juan.garcia',
             'email'       => '',
-            'password'    => 'secret123',
+            'password'    => 'una-clave-bien-larga',
             'auth_method' => 'local',
             'active'      => '1',
         ]);
@@ -333,7 +333,7 @@ class CentreTeacherControllerTest extends ControllerTestCase
             'first_name'  => '',
             'last_name'   => 'Garcia',
             'username'    => 'juan.garcia',
-            'password'    => 'secret123',
+            'password'    => 'una-clave-bien-larga',
             'auth_method' => 'local',
         ]);
 

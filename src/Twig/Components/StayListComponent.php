@@ -27,6 +27,7 @@ use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
+use Symfony\UX\LiveComponent\Attribute\PostHydrate;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 #[AsLiveComponent]
@@ -82,6 +83,8 @@ class StayListComponent extends AbstractController
     /** @var TrainingPosition[]|null */
     private ?array $pendingItemsCache = null;
 
+    /** También en cada petición AJAX, donde el navegador puede enviar cualquier valor. */
+    #[PostHydrate]
     public function mount(): void
     {
         if (mb_strlen($this->search) > 255) {

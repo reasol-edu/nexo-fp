@@ -96,7 +96,7 @@ final class PositionSnapshot
 
         if ($student !== null) {
             if (\is_string($data['tutor'] ?? null)) {
-                $position->setAcademicTutor($this->teachers->findById($data['tutor']));
+                $position->setAcademicTutor($this->teachers->findByCentreAndId($centre, $data['tutor']));
             }
             if (\is_string($data['mentor'] ?? null) && $workcenter !== null) {
                 foreach ($workcenter->getCompany()->getWorkers() as $worker) {

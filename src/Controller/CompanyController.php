@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Entity\Company;
 use App\Entity\PersonName;
+use App\Entity\Teacher;
 use App\Entity\Worker;
 use App\Entity\Workcenter;
 use App\Pagination\Paginator;
@@ -344,14 +345,19 @@ class CompanyController extends AbstractController
                 static fn(string $v): bool => $v !== ''
             ));
 
-            if (!empty($errors)) {
-                $selectedLiaisons = [];
-                foreach ($submittedIds as $teacherId) {
-                    $teacher = $this->teachers->findById($teacherId);
-                    if ($teacher !== null) {
-                        $selectedLiaisons[] = $teacher;
-                    }
+            // Un docente de enlace gana acceso al centro: solo pueden serlo los suyos (o quien ya lo era).
+            $submittedLiaisons = [];
+            foreach ($submittedIds as $teacherId) {
+                $teacher = $company->getLiaisons()->findFirst(
+                    static fn (int $i, Teacher $liaison): bool => $liaison->getId()->toRfc4122() === $teacherId,
+                ) ?? $this->teachers->findByCentreAndId($company->getEducationalCentre(), $teacherId);
+                if ($teacher !== null) {
+                    $submittedLiaisons[] = $teacher;
                 }
+            }
+
+            if (!empty($errors)) {
+                $selectedLiaisons = $submittedLiaisons;
             } else {
                 $company->setName($values['name'])
                     ->setVatNumber($values['vat_number'])
@@ -367,11 +373,8 @@ class CompanyController extends AbstractController
                 foreach ($company->getLiaisons()->toArray() as $liaison) {
                     $company->removeLiaison($liaison);
                 }
-                foreach ($submittedIds as $teacherId) {
-                    $teacher = $this->teachers->findById($teacherId);
-                    if ($teacher !== null) {
-                        $company->addLiaison($teacher);
-                    }
+                foreach ($submittedLiaisons as $teacher) {
+                    $company->addLiaison($teacher);
                 }
 
                 $errors = $this->mapViolations($this->validator->validate($company));

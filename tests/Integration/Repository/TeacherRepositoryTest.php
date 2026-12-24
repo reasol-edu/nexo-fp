@@ -186,37 +186,68 @@ class TeacherRepositoryTest extends RepositoryTestCase
         self::assertNull($this->repo->findByUsername('unknown.user'));
     }
 
-    // ── findByFullName ────────────────────────────────────────────────────────
+    // ── findByAcademicYearAndFullName ─────────────────────────────────────────
 
-    public function testFindByFullNameReturnsTeacher(): void
+    public function testFindByAcademicYearAndFullNameReturnsTeacher(): void
     {
-        $teacher = $this->makeTeacher('ana.garcia', 'Ana', 'García');
-        $this->persist($teacher);
+        $year = $this->makeYearWith($this->makeTeacher('ana.garcia', 'Ana', 'García'));
 
-        $result = $this->repo->findByFullName('Ana', 'García');
+        $result = $this->repo->findByAcademicYearAndFullName($year, 'Ana', 'García');
 
         self::assertNotNull($result);
         self::assertSame('ana.garcia', $result->getUsername());
     }
 
-    public function testFindByFullNameIsCaseInsensitive(): void
+    public function testFindByAcademicYearAndFullNameIsCaseInsensitive(): void
     {
         // Nombre sin acentos: LOWER() de SQLite sólo baja ASCII correctamente
-        $teacher = $this->makeTeacher('carlos.lopez', 'Carlos', 'Lopez');
-        $this->persist($teacher);
+        $year = $this->makeYearWith($this->makeTeacher('carlos.lopez', 'Carlos', 'Lopez'));
 
-        $result = $this->repo->findByFullName('CARLOS', 'LOPEZ');
+        $result = $this->repo->findByAcademicYearAndFullName($year, 'CARLOS', 'LOPEZ');
 
         self::assertNotNull($result);
         self::assertSame('carlos.lopez', $result->getUsername());
     }
 
-    public function testFindByFullNameReturnsNullWhenNoMatch(): void
+    public function testFindByAcademicYearAndFullNameReturnsNullWhenNoMatch(): void
     {
-        $teacher = $this->makeTeacher('ana.garcia', 'Ana', 'García');
-        $this->persist($teacher);
+        $year = $this->makeYearWith($this->makeTeacher('ana.garcia', 'Ana', 'García'));
 
-        self::assertNull($this->repo->findByFullName('Ana', 'Martínez'));
+        self::assertNull($this->repo->findByAcademicYearAndFullName($year, 'Ana', 'Martínez'));
+    }
+
+    public function testFindByAcademicYearAndFullNameIgnoresTeachersOutsideTheYear(): void
+    {
+        $year = $this->makeYearWith($this->makeTeacher('otra.persona', 'Otra', 'Persona'));
+        $this->persist($this->makeTeacher('ana.garcia', 'Ana', 'García'));
+
+        self::assertNull($this->repo->findByAcademicYearAndFullName($year, 'Ana', 'García'));
+    }
+
+    // ── findByCentreAndId ─────────────────────────────────────────────────────
+
+    public function testFindByCentreAndIdOnlyFindsTeachersRelatedToTheCentre(): void
+    {
+        $member   = $this->makeTeacher('miembro');
+        $admin    = $this->makeTeacher('direccion');
+        $stranger = $this->makeTeacher('ajeno');
+        $year     = $this->makeYearWith($member);
+        $centre   = $year->getEducationalCentre()->addAdmin($admin);
+        $this->persist($admin, $stranger);
+
+        self::assertSame($member, $this->repo->findByCentreAndId($centre, $member->getId()->toRfc4122()));
+        self::assertSame($admin, $this->repo->findByCentreAndId($centre, $admin->getId()->toRfc4122()));
+        self::assertNull($this->repo->findByCentreAndId($centre, $stranger->getId()->toRfc4122()));
+        self::assertNull($this->repo->findByCentreAndId($centre, 'no-es-un-id'));
+    }
+
+    private function makeYearWith(Teacher $teacher): AcademicYear
+    {
+        $centre = $this->makeCentre('41000001');
+        $year   = $this->makeYear($centre, '2026-2027')->addTeacher($teacher);
+        $this->persist($centre, $teacher, $year);
+
+        return $year;
     }
 
     // ── search ───────────────────────────────────────────────────────────────

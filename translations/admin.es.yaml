@@ -443,6 +443,8 @@ student.error.student_id_duplicate: 'Ya existe un estudiante con este NIE.'
 student.flash.created: 'Estudiante creado correctamente.'
 student.flash.saved: 'Estudiante guardado correctamente.'
 student.flash.deleted: 'Estudiante eliminado correctamente.'
+student.flash.delete_shared: 'No se puede eliminar: este estudiante también está en otro centro y se perderían sus datos. Quítalo de tus grupos desde su ficha.'
+student.flash.delete_in_use: 'No se puede eliminar: este estudiante tiene estancias o puestos formativos asignados. Quítalo antes de ellos.'
 
 # Importación CSV
 students.import.title: 'Importar estudiantes desde CSV'

@@ -4,11 +4,10 @@ namespace App\Controller\Admin;
 
 use App\Entity\PersonName;
 use App\Entity\Teacher;
-use App\Pagination\Paginator;
 use App\Repository\TeacherRepository;
+use App\Service\TeacherFormValidator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -25,6 +24,7 @@ class TeacherController extends AbstractController
         private readonly TeacherRepository $teachers,
         private readonly UserPasswordHasherInterface $hasher,
         private readonly TranslatorInterface $translator,
+        private readonly TeacherFormValidator $validator,
     ) {}
 
     #[Route('', name: 'app_admin_teachers_index')]
@@ -58,7 +58,7 @@ class TeacherController extends AbstractController
                 'external' => $request->request->getString('auth_method') === 'external',
             ];
 
-            $errors = $this->validateTeacher($values, !$flags['external']);
+            $errors = $this->validator->validate($values, !$flags['external']);
 
             if (empty($errors['username']) && $this->teachers->findByUsername($values['username']) !== null) {
                 $errors['username'] = $this->t('teacher.error.username_duplicate');
@@ -144,7 +144,7 @@ class TeacherController extends AbstractController
                 $flags['active'] = $teacher->isActive();
             }
 
-            $errors = $this->validateTeacher($values, false);
+            $errors = $this->validator->validate($values, false);
 
             $existing = $this->teachers->findByUsername($values['username']);
             if (empty($errors['username']) && $existing !== null
@@ -209,37 +209,6 @@ class TeacherController extends AbstractController
         }
 
         return $this->redirectToRoute('app_admin_teachers_index');
-    }
-
-    /**
-     * @param  array<string, string> $values
-     * @return array<string, string>
-     */
-    private function validateTeacher(array $values, bool $passwordRequired): array
-    {
-        $errors = [];
-
-        if ($values['first_name'] === '') {
-            $errors['first_name'] = $this->t('teacher.error.first_name_required');
-        }
-
-        if ($values['last_name'] === '') {
-            $errors['last_name'] = $this->t('teacher.error.last_name_required');
-        }
-
-        if ($values['username'] === '') {
-            $errors['username'] = $this->t('teacher.error.username_required');
-        }
-
-        if ($values['email'] !== '' && !filter_var($values['email'], FILTER_VALIDATE_EMAIL)) {
-            $errors['email'] = $this->t('teacher.error.email_invalid');
-        }
-
-        if ($passwordRequired && $values['password'] === '') {
-            $errors['password'] = $this->t('teacher.error.password_required');
-        }
-
-        return $errors;
     }
 
     private function t(string $key): string

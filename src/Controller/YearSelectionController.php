@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\EventSubscriber\YearSwitchLandingSubscriber;
+use App\Http\LocalPath;
 use App\Repository\AcademicYearRepository;
 use App\Security\Voter\EducationalCentreVoter;
 use App\Service\TenantContext;
@@ -33,7 +34,7 @@ class YearSelectionController extends AbstractController
         $this->denyAccessUnlessGranted(EducationalCentreVoter::SECTION, $centre);
 
         // También se usa como enlace «Volver»: un «javascript:…» o «//otro.sitio» no debe llegar al href.
-        $returnTo = $this->safeLocalPath($request->query->getString('return_to', '/')) ?? '/';
+        $returnTo = LocalPath::orNull($request->query->getString('return_to', '/')) ?? '/';
 
         return $this->render('year_selection/index.html.twig', [
             'centre'      => $centre,
@@ -98,21 +99,7 @@ class YearSelectionController extends AbstractController
 
     private function resolveReturnTo(Request $request): string
     {
-        return $this->safeLocalPath($request->request->getString('_return_to', ''))
+        return LocalPath::orNull($request->request->getString('_return_to', ''))
             ?? $this->generateUrl('app_dashboard');
-    }
-
-    /**
-     * Devuelve la ruta solo si apunta a una página de esta misma aplicación. Rechaza las rutas
-     * relativas al protocolo («//otro.sitio», «/\otro.sitio»), que el navegador interpretaría como
-     * otro dominio, y los caracteres de control (inyección de cabeceras).
-     */
-    private function safeLocalPath(string $path): ?string
-    {
-        if (preg_match('#^/(?![/\\\\])#', $path) === 1 && preg_match('/[\x00-\x1F\x7F]/', $path) !== 1) {
-            return $path;
-        }
-
-        return null;
     }
 }

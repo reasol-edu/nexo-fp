@@ -14,6 +14,7 @@ use App\Repository\CentreSettingValueRepository;
 use App\Repository\GlobalSettingValueRepository;
 use App\Repository\SettingDefinitionRepository;
 use App\Repository\TeacherSettingValueRepository;
+use App\Security\Voter\EducationalCentreVoter;
 use App\Service\AppSettings;
 use App\Service\TenantContext;
 use Doctrine\ORM\EntityManagerInterface;
@@ -23,6 +24,7 @@ use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
+use Symfony\UX\LiveComponent\Attribute\PostHydrate;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 #[AsLiveComponent]
@@ -52,6 +54,22 @@ class SettingsComponent extends AbstractController
         private readonly Security $security,
         private readonly AppSettings $appSettings,
     ) {}
+
+    /**
+     * En cada petición AJAX (la primera carga ya la autoriza el controlador de cada pantalla). El ámbito «centre»
+     * se refiere al centro activo de la sesión, que puede haber cambiado desde que se abrió la página a otro
+     * donde no se tiene permiso.
+     */
+    #[PostHydrate]
+    public function authorize(): void
+    {
+        match ($this->scope) {
+            'global'  => $this->denyAccessUnlessGranted('ROLE_ADMIN'),
+            'centre'  => $this->denyAccessUnlessGranted(EducationalCentreVoter::SECTION, $this->requireCentre()),
+            'teacher' => $this->requireTeacher(),
+            default   => throw $this->createNotFoundException(),
+        };
+    }
 
     /**
      * Returns rows for the current scope, each row containing the definition,
@@ -100,7 +118,7 @@ class SettingsComponent extends AbstractController
         }
 
         $isReset = $value === '' || $value === '__default__';
-        $def     = $this->definitions->findOneBy(['key' => $key]);
+        $def     = $this->definitions->findByKeyAndScope($key, $this->scope);
 
         if ($def === null) {
             return;
@@ -133,7 +151,7 @@ class SettingsComponent extends AbstractController
     #[LiveAction]
     public function toggleLock(#[LiveArg] string $key): void
     {
-        $def = $this->definitions->findOneBy(['key' => $key]);
+        $def = $this->definitions->findByKeyAndScope($key, $this->scope);
         if ($def === null) {
             return;
         }

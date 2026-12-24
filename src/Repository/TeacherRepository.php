@@ -3,6 +3,10 @@
 namespace App\Repository;
 
 use App\Entity\AcademicYear;
+use App\Entity\EducationalCentre;
+use App\Entity\Group;
+use App\Entity\ProfessionalFamily;
+use App\Entity\ProgrammeYear;
 use App\Entity\Teacher;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Query;
@@ -10,6 +14,7 @@ use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\PasswordUpgraderInterface;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * @extends ServiceEntityRepository<Teacher>
@@ -42,6 +47,34 @@ class TeacherRepository extends ServiceEntityRepository implements PasswordUpgra
             ->getOneOrNullResult();
     }
 
+    /**
+     * El docente, solo si tiene alguna relación con el centro: figura en uno de sus cursos, lo administra, o
+     * imparte, tutoriza, coordina o dirige algo en él. Con esto se resuelven los ids que llegan de los
+     * formularios: enlazar a un docente ajeno le daría acceso a datos del centro.
+     */
+    public function findByCentreAndId(EducationalCentre $centre, string $id): ?Teacher
+    {
+        if (!Uuid::isValid($id)) {
+            return null;
+        }
+
+        return $this->createQueryBuilder('t')
+            ->where('t.id = :id')
+            ->andWhere(
+                'EXISTS(SELECT 1 FROM ' . AcademicYear::class . ' ay JOIN ay.teachers ayt WHERE ay.educationalCentre = :centre AND ayt = t)'
+                . ' OR EXISTS(SELECT 1 FROM ' . EducationalCentre::class . ' ec JOIN ec.admins a WHERE ec.id = :centre AND a = t)'
+                . ' OR EXISTS(SELECT 1 FROM ' . Group::class . ' g JOIN g.programmeYear gpy JOIN gpy.programme gp JOIN gp.academicYear gay'
+                . ' WHERE gay.educationalCentre = :centre AND (t MEMBER OF g.teachers OR t MEMBER OF g.tutors))'
+                . ' OR EXISTS(SELECT 1 FROM ' . ProgrammeYear::class . ' cpy JOIN cpy.programme cp JOIN cp.academicYear cay'
+                . ' WHERE cay.educationalCentre = :centre AND t MEMBER OF cpy.coordinators)'
+                . ' OR EXISTS(SELECT 1 FROM ' . ProfessionalFamily::class . ' f JOIN f.academicYear fay WHERE fay.educationalCentre = :centre AND f.head = t)'
+            )
+            ->setParameter('id', $id, 'uuid')
+            ->setParameter('centre', $centre->getId(), 'uuid')
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
     /** @return Teacher[] */
     public function findAllOrderedByName(): array
     {
@@ -50,12 +83,6 @@ class TeacherRepository extends ServiceEntityRepository implements PasswordUpgra
             ->addOrderBy('t.name.firstName', 'ASC')
             ->getQuery()
             ->getResult();
-    }
-
-    /** @return Query<null, Teacher> */
-    public function createOrderedByNameQuery(): Query
-    {
-        return $this->createFilteredOrderedByNameQuery();
     }
 
     /** @return Query<null, Teacher> */
@@ -118,7 +145,7 @@ class TeacherRepository extends ServiceEntityRepository implements PasswordUpgra
 
     public function findByEmailVerificationToken(string $token): ?Teacher
     {
-        return $this->findOneBy(['emailVerificationToken' => $token]);
+        return $this->findOneBy(['emailVerificationToken' => Teacher::hashToken($token)]);
     }
 
     /**
@@ -142,14 +169,18 @@ class TeacherRepository extends ServiceEntityRepository implements PasswordUpgra
 
     public function findByPasswordResetToken(string $token): ?Teacher
     {
-        return $this->findOneBy(['passwordResetToken' => $token]);
+        return $this->findOneBy(['passwordResetToken' => Teacher::hashToken($token)]);
     }
 
-    public function findByFullName(string $firstName, string $lastName): ?Teacher
+    /** Docente del curso con ese nombre y apellidos (sin distinguir mayúsculas); nunca un homónimo de otro centro. */
+    public function findByAcademicYearAndFullName(AcademicYear $year, string $firstName, string $lastName): ?Teacher
     {
         return $this->createQueryBuilder('t')
-            ->where('LOWER(t.name.firstName) = LOWER(:firstName)')
+            ->join('t.academicYears', 'ay')
+            ->where('ay.id = :year')
+            ->andWhere('LOWER(t.name.firstName) = LOWER(:firstName)')
             ->andWhere('LOWER(t.name.lastName) = LOWER(:lastName)')
+            ->setParameter('year', $year->getId(), 'uuid')
             ->setParameter('firstName', $firstName)
             ->setParameter('lastName', $lastName)
             ->setMaxResults(1)

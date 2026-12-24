@@ -7,8 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Cambiar el correo electrónico del perfil exige escribir la contraseña actual, igual que cambiar la contraseña, porque ese correo sirve para restablecerla. No afecta a quienes entran con Séneca.
+- Las contraseñas que se ponen desde Administración o al registrar un docente en un centro cumplen las mismas reglas que las que elige cada docente (al menos 12 caracteres y sin el nombre de usuario).
+
+### Fixed
+
+- Eliminar a un estudiante con estancias o puestos formativos asignados mostraba un error del servidor; ahora se explica el motivo.
+- Los enlaces cortados o mal copiados muestran «página no encontrada» en lugar de un error del servidor.
+
 ### Security
 
+- Aislamiento entre centros: la dirección de un centro ya no puede abrir, editar ni eliminar estudiantes de otro conociendo su identificador, ni asignar como tutor o docente de enlace a alguien ajeno al centro. Un estudiante que está en dos centros no se puede eliminar desde uno de ellos.
+- La importación de asignaciones de docentes solo busca entre los del curso activo, como indica el manual: antes podía asignar a un grupo a un homónimo de otro centro, que ganaba acceso a sus datos.
+- Las pantallas que se actualizan solas (listados de Administración, estancias, ajustes) vuelven a comprobar los permisos en cada actualización. Antes, una página abierta seguía mostrando datos después de perder el permiso, y los ajustes de un centro se podían cambiar tras pasar a otro centro.
+- Un docente de enlace ya no puede mover un puesto a una empresa de la que no es enlace.
+- Al desactivar una cuenta se cierran las sesiones que tuviera abiertas.
+- Los enlaces de restablecimiento de contraseña y de verificación de correo se guardan cifrados con un hash, de modo que una copia de la base de datos no permite usarlos. Los enviados antes de actualizar dejan de valer y hay que pedirlos de nuevo.
+- Las exportaciones a Excel nunca contienen fórmulas: un texto que empieza por «=» se exporta como texto.
+- La aplicación no se puede incrustar en páginas de otros sitios, y la dirección de vuelta de la ficha del estudiante no puede llevar fuera de ella.
 - Actualizados todos los componentes de terceros (Symfony 8.2, Twig 3.32, Doctrine ORM 3.8, OpenSpout 5.16, phpseclib 3.0.60, Tom Select 2.7 y lodash 4.18, entre otros), lo que corrige 148 avisos de seguridad publicados. Al cerrar sesión se borra además la autorización para recibir actualizaciones en tiempo real.
 
 ## [2.24.0] - 2026-11-17

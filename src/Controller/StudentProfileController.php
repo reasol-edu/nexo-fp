@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Entity\StudentYearProfile;
+use App\Http\LocalPath;
 use App\Repository\StudentRepository;
 use App\Repository\StudentYearProfileRepository;
 use App\Security\Voter\StudentProfileVoter;
@@ -162,10 +163,7 @@ final class StudentProfileController extends AbstractController
     /** Solo se vuelve a rutas de la propia aplicación. */
     private function safeReturnUrl(Request $request): string
     {
-        $return = $request->query->getString('return', $request->request->getString('return'));
-
-        return str_starts_with($return, '/') && !str_starts_with($return, '//') && !str_contains($return, '\\')
-            ? $return
-            : $this->generateUrl('app_stays_index');
+        return LocalPath::orNull($request->query->getString('return', $request->request->getString('return')))
+            ?? $this->generateUrl('app_stays_index');
     }
 }

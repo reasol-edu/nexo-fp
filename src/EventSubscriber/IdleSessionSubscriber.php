@@ -19,6 +19,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * security.idle_timeout_minutes; 0 lo desactiva): un ordenador de sala de profesores con la sesión
  * abierta no debe quedar utilizable por quien se siente después. Cualquier petición cuenta como
  * actividad, también las actualizaciones de los componentes Live.
+ * También cierra la de una cuenta que se desactiva mientras tiene la sesión abierta.
  * El cierre pasa por Security::logout(), así que se registra como cualquier otro, y la pantalla de
  * inicio de sesión explica el motivo («?sesion=caducada»).
  */
@@ -47,7 +48,17 @@ final class IdleSessionSubscriber implements EventSubscriberInterface
     public function onKernelRequest(RequestEvent $event): void
     {
         $request = $event->getRequest();
-        if (!$event->isMainRequest() || !$request->hasSession() || !$this->security->getUser() instanceof Teacher) {
+        $user    = $this->security->getUser();
+        if (!$event->isMainRequest() || !$request->hasSession() || !$user instanceof Teacher) {
+            return;
+        }
+
+        // El inicio de sesión rechaza las cuentas desactivadas; las sesiones que ya tenían abiertas se cierran
+        // aquí. Un administrador sí puede seguir usando «Acceder como» con ellas.
+        if (!$user->isActive() && !$this->security->isGranted('IS_IMPERSONATOR')) {
+            $this->security->logout(false);
+            $event->setResponse(new RedirectResponse($this->urlGenerator->generate('app_login')));
+
             return;
         }
 

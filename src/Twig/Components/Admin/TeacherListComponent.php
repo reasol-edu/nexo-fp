@@ -13,6 +13,7 @@ use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
+use Symfony\UX\LiveComponent\Attribute\PostHydrate;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 #[AsLiveComponent]
@@ -31,6 +32,8 @@ class TeacherListComponent extends AbstractController
         private readonly AppSettings $appSettings,
     ) {}
 
+    /** También en cada petición AJAX: el estado firmado de la página sigue valiendo aunque se pierda el rol. */
+    #[PostHydrate]
     public function mount(): void
     {
         $this->denyAccessUnlessGranted('ROLE_ADMIN');

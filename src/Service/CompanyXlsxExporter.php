@@ -7,7 +7,6 @@ namespace App\Service;
 use App\Entity\Company;
 use App\Entity\Worker;
 use App\Entity\Workcenter;
-use OpenSpout\Common\Entity\Cell\StringCell;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Style;
 use OpenSpout\Writer\Common\Entity\Sheet;
@@ -39,7 +38,7 @@ final class CompanyXlsxExporter
      */
     public function createResponse(string $filename, array $companies, array $workcenters, array $workersByCompany): BinaryFileResponse
     {
-        $tempPath = sys_get_temp_dir() . '/' . uniqid('nexo_export_', true) . '.xlsx';
+        $tempPath = XlsxExporter::createTempFile();
 
         $writer = new Writer();
         $writer->openToFile($tempPath);
@@ -160,17 +159,9 @@ final class CompanyXlsxExporter
         $sheet->setColumnWidth(120, 1);
     }
 
-    /**
-     * Fila con todas las celdas como texto. Se evita Row::fromValues() porque interpretaría como
-     * fórmula cualquier texto que empiece por «=» y convertiría en número CIF o teléfonos.
-     *
-     * @param list<string|null> $values
-     */
+    /** @param list<string|null> $values */
     private function textRow(array $values, ?Style $style = null): Row
     {
-        return new Row(array_map(
-            static fn (?string $value): StringCell => new StringCell($value ?? '', $style),
-            $values,
-        ));
+        return XlsxExporter::textRow($values, $style);
     }
 }
