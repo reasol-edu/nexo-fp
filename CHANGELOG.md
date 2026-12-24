@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Cambio de contraseña obligatorio en el primer acceso. Se aplica al usuario `admin` inicial, también en las instalaciones ya existentes que conserven la contraseña `admin`, y Administración puede exigirlo a cualquier docente con acceso por contraseña (activado por defecto en las cuentas nuevas).
 - La información de contacto de las empresas admite tablas y alineación del texto, con un editor nuevo. Los textos ya guardados se abren igual. Al exportar a Excel, cada fila de una tabla ocupa una línea.
 
 ### Changed

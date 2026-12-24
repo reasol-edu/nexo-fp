@@ -305,7 +305,7 @@ class CentreTeacherController extends AbstractController
             'email'      => '',
             'password'   => '',
         ];
-        $flags = ['admin' => false, 'active' => true, 'external' => true];
+        $flags = ['admin' => false, 'active' => true, 'external' => true, 'force_password_change' => true];
 
         if ($request->isMethod('POST')) {
             if (!$this->isCsrfTokenValid('register_centre_teacher', $request->request->getString('_token'))) {
@@ -323,6 +323,7 @@ class CentreTeacherController extends AbstractController
                 'admin'    => false,
                 'active'   => $request->request->has('active'),
                 'external' => $request->request->getString('auth_method') === 'external',
+                'force_password_change' => $request->request->getBoolean('force_password_change', true),
             ];
 
             $errors = $this->validator->validate($values, !$flags['external']);
@@ -337,7 +338,8 @@ class CentreTeacherController extends AbstractController
                     ->setEmail($values['email'] !== '' ? $values['email'] : null)
                     ->setAdmin($flags['admin'])
                     ->setActive($flags['active'])
-                    ->setExternal($flags['external']);
+                    ->setExternal($flags['external'])
+                    ->setForcePasswordChange(!$flags['external'] && $flags['force_password_change']);
 
                 if (!$flags['external']) {
                     $teacher->setPassword($this->hasher->hashPassword($teacher, $values['password']));

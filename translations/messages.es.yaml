@@ -69,6 +69,12 @@ password_reset.error.password_required: 'Introduce una nueva contraseña.'
 password_reset.error.too_many_requests: 'Demasiadas solicitudes. Inténtalo de nuevo en unos minutos.'
 ui.error.invalid_csrf: 'La sesión ha caducado. Vuelve a intentarlo.'
 
+force_password_change.title: 'Cambia tu contraseña'
+force_password_change.intro: 'Antes de continuar tienes que elegir una contraseña nueva. La actual es provisional o la conoce quien administra la aplicación.'
+force_password_change.submit: 'Cambiar contraseña y continuar'
+force_password_change.error.same: 'La nueva contraseña debe ser distinta de la actual.'
+force_password_change.flash.success: 'Contraseña cambiada.'
+
 # Barra del editor de texto con formato
 rich_text.toolbar: 'Formato del texto'
 rich_text.heading: 'Título'

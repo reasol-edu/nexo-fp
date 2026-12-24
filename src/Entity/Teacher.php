@@ -33,6 +33,10 @@ class Teacher implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(nullable: true)]
     private ?string $password = null;
 
+    /** Debe cambiar la contraseña antes de seguir usando la aplicación. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $forcePasswordChange = false;
+
     #[ORM\Column]
     private bool $external = false;
 
@@ -132,6 +136,19 @@ class Teacher implements UserInterface, PasswordAuthenticatedUserInterface
     public function setPassword(?string $password): static
     {
         $this->password = $password;
+
+        return $this;
+    }
+
+    /** Quien entra con Séneca no tiene contraseña que cambiar aquí. */
+    public function mustChangePassword(): bool
+    {
+        return $this->forcePasswordChange && !$this->external;
+    }
+
+    public function setForcePasswordChange(bool $forcePasswordChange): static
+    {
+        $this->forcePasswordChange = $forcePasswordChange;
 
         return $this;
     }

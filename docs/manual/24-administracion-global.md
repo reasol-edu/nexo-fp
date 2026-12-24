@@ -21,7 +21,8 @@ Sección exclusiva para **administradores globales**. Permite:
 Al dar de alta o editar un docente se le asigna su **tipo de autenticación**:
 
 - **Acceso local:** la contraseña la gestiona Nexo FP. El docente puede restablecerla por correo
-  electrónico.
+  electrónico. Con **Obligar a cambiar la contraseña** (activado en las cuentas nuevas), en su próximo acceso
+  no puede usar la aplicación hasta que elija una propia.
 - **Acceso externo (Séneca/iSéneca):** el docente entra con su usuario y contraseña de Séneca; la
   contraseña no se guarda en Nexo FP.
 

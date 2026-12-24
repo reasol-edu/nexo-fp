@@ -27,6 +27,8 @@ send_reminders.success: '{0} Ningún recordatorio que enviar.|{1} Recordatorio e
 setup.description: 'Inicializa la aplicación con datos por defecto si la base de datos está vacía.'
 setup.skipped: 'La base de datos ya contiene datos. Se omite la inicialización.'
 setup.success: 'Aplicación inicializada: usuario "admin" y centro "IES Test" (23999999, Linares) creados.'
+setup.option.no_force_password_change: 'No obliga al usuario "admin" a cambiar la contraseña inicial'
+setup.default_password: 'El usuario "admin" conserva la contraseña inicial: tendrá que cambiarla en su próximo acceso.'
 
 backup.description: 'Crea una copia de seguridad completa de la base de datos en un único fichero ZIP'
 backup.argument.destination: 'Carpeta de destino o ruta de un fichero .zip (por defecto: la carpeta de copias, APP_BACKUP_DIR, que es var/backups)'

@@ -38,7 +38,7 @@ class TeacherController extends AbstractController
     {
         $errors = [];
         $values = ['first_name' => '', 'last_name' => '', 'username' => '', 'email' => '', 'password' => ''];
-        $flags  = ['admin' => false, 'active' => true, 'external' => false];
+        $flags  = ['admin' => false, 'active' => true, 'external' => false, 'force_password_change' => true];
 
         if ($request->isMethod('POST')) {
             if (!$this->isCsrfTokenValid('new_teacher', $request->request->getString('_token'))) {
@@ -56,6 +56,7 @@ class TeacherController extends AbstractController
                 'admin'    => $request->request->has('admin'),
                 'active'   => $request->request->has('active'),
                 'external' => $request->request->getString('auth_method') === 'external',
+                'force_password_change' => $request->request->getBoolean('force_password_change', true),
             ];
 
             $errors = $this->validator->validate($values, !$flags['external']);
@@ -70,7 +71,8 @@ class TeacherController extends AbstractController
                     ->setEmail($values['email'] !== '' ? $values['email'] : null)
                     ->setAdmin($flags['admin'])
                     ->setActive($flags['active'])
-                    ->setExternal($flags['external']);
+                    ->setExternal($flags['external'])
+                    ->setForcePasswordChange(!$flags['external'] && $flags['force_password_change']);
 
                 if (!$flags['external']) {
                     $teacher->setPassword($this->hasher->hashPassword($teacher, $values['password']));
@@ -115,6 +117,7 @@ class TeacherController extends AbstractController
             'admin'    => $teacher->isAdmin(),
             'active'   => $teacher->isActive(),
             'external' => $teacher->isExternal(),
+            'force_password_change' => $teacher->mustChangePassword(),
         ];
 
         if ($request->isMethod('POST')) {
@@ -133,6 +136,7 @@ class TeacherController extends AbstractController
                 'admin'    => $request->request->has('admin'),
                 'active'   => $request->request->has('active'),
                 'external' => $request->request->getString('auth_method') === 'external',
+                'force_password_change' => $request->request->getBoolean('force_password_change', $teacher->mustChangePassword()),
             ];
 
             // Las casillas «administrador» y «activo» se muestran desactivadas en la propia cuenta, y el
@@ -158,7 +162,8 @@ class TeacherController extends AbstractController
                     ->setEmail($values['email'] !== '' ? $values['email'] : null)
                     ->setAdmin($flags['admin'])
                     ->setActive($flags['active'])
-                    ->setExternal($flags['external']);
+                    ->setExternal($flags['external'])
+                    ->setForcePasswordChange(!$flags['external'] && $flags['force_password_change']);
 
                 if ($values['password'] !== '') {
                     $teacher->setPassword($this->hasher->hashPassword($teacher, $values['password']));

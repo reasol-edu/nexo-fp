@@ -11,9 +11,9 @@ Todo en Nexo FP gira en torno al **curso académico activo** de cada centro: al 
 el contexto de trabajo. Desde **Centro Educativo** se gestiona todo su contenido.
 
 !!! danger "Cambia la contraseña por defecto antes de empezar"
-    El primer acceso se hace con `admin` / `admin`. Entra y, en **Mi perfil → Contraseña**, establece
-    una contraseña robusta de **al menos 12 caracteres**. No dejes nunca las credenciales por defecto
-    en una instalación accesible por red.
+    El primer acceso se hace con `admin` / `admin`. Nada más entrar, la aplicación te pide una contraseña
+    nueva de **al menos 12 caracteres** y no deja hacer nada más hasta que la cambies. Hazlo antes de que
+    nadie más pueda acceder a la instalación.
 
 ## 2. Añadir los docentes del curso académico (equipo directivo)
 

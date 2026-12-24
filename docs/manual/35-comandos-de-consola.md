@@ -17,7 +17,12 @@ usuario `admin`/`admin` y un centro educativo de ejemplo listos para usar.
 php bin/console app:setup
 ```
 
-No acepta argumentos ni opciones. Es idempotente: se puede ejecutar varias veces sin riesgo.
+| Opción | Descripción |
+|--------|-------------|
+| `--no-force-password-change` | No obliga a `admin` a cambiar la contraseña inicial en su primer acceso. Úsala solo en pruebas |
+
+Es idempotente: se puede ejecutar varias veces sin riesgo. Si la instalación ya tiene datos y `admin` conserva
+la contraseña inicial, el comando también le obliga a cambiarla en su próximo acceso.
 
 ## app:create-educational-centre
 

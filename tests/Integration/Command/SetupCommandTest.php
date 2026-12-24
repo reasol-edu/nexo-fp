@@ -80,4 +80,33 @@ class SetupCommandTest extends RepositoryTestCase
         self::assertSame(1, $this->teachers->countAll());
         self::assertNull($this->teachers->findByUsername('admin'));
     }
+
+    public function testTheDefaultPasswordMustBeChangedUnlessToldOtherwise(): void
+    {
+        $this->tester->execute([]);
+        self::assertTrue($this->teachers->findByUsername('admin')?->mustChangePassword());
+    }
+
+    public function testTheOptionSkipsTheObligation(): void
+    {
+        $this->tester->execute(['--no-force-password-change' => true]);
+        self::assertFalse($this->teachers->findByUsername('admin')?->mustChangePassword());
+    }
+
+    /** Al actualizar una instalación anterior: solo si «admin» conserva la contraseña inicial. */
+    public function testAnExistingInstallationIsProtectedToo(): void
+    {
+        /** @var UserPasswordHasherInterface $hasher */
+        $hasher = self::getContainer()->get(UserPasswordHasherInterface::class);
+        $admin  = (new Teacher(new PersonName('Admin', 'User')))->setUsername('admin')->setAdmin(true);
+        $admin->setPassword($hasher->hashPassword($admin, 'una contraseña propia'));
+        $this->persist($admin);
+
+        $this->tester->execute([]);
+        self::assertFalse($admin->mustChangePassword());
+
+        $admin->setPassword($hasher->hashPassword($admin, 'admin'));
+        $this->tester->execute([]);
+        self::assertTrue($admin->mustChangePassword());
+    }
 }

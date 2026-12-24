@@ -18,6 +18,7 @@ final class TenantContextSubscriber
     private const EXCLUDED_ROUTES = [
         'app_login',
         'app_logout',
+        ForcePasswordChangeSubscriber::ROUTE,   // si no, las dos redirecciones se perseguirían sin fin
         'app_select_centre',
         'app_select_centre_choose',
         'app_profile',

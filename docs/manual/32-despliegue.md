@@ -155,8 +155,8 @@ La primera vez que se inicia, el script realiza automáticamente:
 La aplicación queda disponible en `http://localhost:8080` (o el puerto indicado).
 
 !!! danger "Cambia la contraseña por defecto"
-    El usuario inicial `admin` / `admin` se crea solo para el primer acceso. En cuanto entres, ve a
-    **Mi perfil → Contraseña** y establece una contraseña robusta. En instalaciones reales, crea además
+    El usuario inicial `admin` / `admin` se crea solo para el primer acceso: al entrar, la aplicación
+    obliga a elegir una contraseña nueva. Hazlo cuanto antes. En instalaciones reales, crea además
     tu propio administrador con [`app:create-admin`](35-comandos-de-consola.md#appcreate-admin).
     Nunca dejes `admin` / `admin` en una instalación accesible por red.
 
@@ -340,8 +340,8 @@ procesa el envío asíncrono de los correos y dispara el recordatorio diario de 
 Symfony Scheduler (consulta [Configuración del correo](33-configuracion-del-correo.md#envio-asincrono)).
 
 !!! danger "Cambia la contraseña por defecto"
-    El usuario inicial `admin` / `admin` se crea solo para el primer acceso. En cuanto entres, ve a
-    **Mi perfil → Contraseña** y establece una contraseña robusta. En producción, crea además tu propio
+    El usuario inicial `admin` / `admin` se crea solo para el primer acceso: al entrar, la aplicación
+    obliga a elegir una contraseña nueva. Hazlo cuanto antes. En producción, crea además tu propio
     administrador con [`app:create-admin`](35-comandos-de-consola.md#appcreate-admin).
     Nunca dejes `admin` / `admin` en una instalación accesible por red.
 
@@ -577,8 +577,8 @@ php bin/console app:setup --no-interaction
 ```
 
 !!! danger "Cambia la contraseña por defecto"
-    `app:setup` crea el usuario `admin` con contraseña `admin`. **Cámbiala inmediatamente** en
-    **Administración → Perfil** antes de que nadie más acceda.
+    `app:setup` crea el usuario `admin` con contraseña `admin`. **Entra inmediatamente**, antes de que lo
+    haga nadie más: la aplicación te obliga a elegir una nueva.
 
 ### 7. Correos y recordatorios (worker vía cron)
 

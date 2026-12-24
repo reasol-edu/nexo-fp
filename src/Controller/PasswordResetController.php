@@ -160,6 +160,7 @@ class PasswordResetController extends AbstractController
             }
 
             $teacher->setPassword($this->passwordHasher->hashPassword($teacher, $newPassword))
+                    ->setForcePasswordChange(false)
                     ->setPasswordResetToken(null)
                     ->setPasswordResetTokenExpiresAt(null);
             $this->em->flush();

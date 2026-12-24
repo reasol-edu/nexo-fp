@@ -138,6 +138,7 @@
                 {% if errors.password is defined %}
                     <p class="mt-1.5 text-xs text-red-600">{{ errors.password }}</p>
                 {% endif %}
+                {{ include('admin/teacher/_force_password_change.html.twig', {value: flags.force_password_change}, with_context: false) }}
             </div>
 
             {# Opciones #}
