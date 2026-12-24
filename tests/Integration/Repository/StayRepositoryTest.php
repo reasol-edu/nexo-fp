@@ -420,195 +420,29 @@ class StayRepositoryTest extends RepositoryTestCase
         self::assertSame(1, $stats[$id]['companies']);
     }
 
-    // ── findDashboardStats: filtrado por viewer ───────────────────────────────
+    // ── Qué estancias ve cada perfil (addViewerFilter) ────────────────────────
 
-    public function testFindDashboardStatsWithNullViewerReturnsAllStays(): void
-    {
-        [$year, $prog] = $this->makeChain('41000030');
-        $fam  = $prog->getProfessionalFamily();
-        $stay2 = $this->makeStay($year, $prog, 'FFEOE DAM B');
-        $this->persist($stay2);
-
-        $stats = $this->repo->findDashboardStats($year, null);
-
-        self::assertSame(2, $stats['total_stays']);
-    }
-
-    public function testFindDashboardStatsWithAdminViewerReturnsAllStays(): void
-    {
-        [$year, $prog] = $this->makeChain('41000031');
-        $stay2  = $this->makeStay($year, $prog, 'FFEOE DAM B');
-        $admin  = (new Teacher(new PersonName('Admin', 'Global')))->setUsername('admin.dash.1')->setAdmin(true);
-        $this->persist($stay2, $admin);
-
-        $stats = $this->repo->findDashboardStats($year, $admin);
-
-        self::assertSame(2, $stats['total_stays']);
-    }
-
-    public function testFindDashboardStatsFiltersStaysByGroupTutor(): void
-    {
-        [$year, $progA, $stayA] = $this->makeChain('41000032');
-        $fam   = $progA->getProfessionalFamily();
-        $progB = (new Programme())->setName('DAW')->setAcademicYear($year)->setProfessionalFamily($fam);
-        $stayB = $this->makeStay($year, $progB, 'FFEOE DAW');
-        $tutor = (new Teacher(new PersonName('Tu', 'Tor')))->setUsername('tutor.dash.1');
-        $level = $this->levelOf($progA);
-        $group = (new Group())->setName('DAM1A')->setProgrammeYear($level)->addTutor($tutor);
-        $this->persist($progB, $stayB, $tutor, $level, $group);
-
-        $stats = $this->repo->findDashboardStats($year, $tutor);
-
-        self::assertSame(1, $stats['total_stays']);
-    }
-
-    public function testFindDashboardStatsFiltersPositionsByGroupTutor(): void
-    {
-        [$year, $progA, $stayA] = $this->makeChain('41000033');
-        $centre = $progA->getAcademicYear()->getEducationalCentre();
-        $fam    = $progA->getProfessionalFamily();
-        $progB  = (new Programme())->setName('DAW')->setAcademicYear($year)->setProfessionalFamily($fam);
-        $stayB  = $this->makeStay($year, $progB, 'FFEOE DAW');
-        $tutor  = (new Teacher(new PersonName('Tu', 'Tor')))->setUsername('tutor.dash.2');
-        $level  = $this->levelOf($progA);
-        $group  = (new Group())->setName('DAM1A')->setProgrammeYear($level)->addTutor($tutor);
-        $company    = $this->makeCompany($centre, 'Empresa Dash S.L.');
-        $workcenter = $this->makeWorkcenter($company, 'Oficina');
-        $posA1 = (new TrainingPosition())->setStay($stayA)->setWorkcenter($workcenter);
-        $posA2 = (new TrainingPosition())->setStay($stayA)->setWorkcenter($workcenter);
-        $posB1 = (new TrainingPosition())->setStay($stayB)->setWorkcenter($workcenter);
-        $this->persist($progB, $stayB, $tutor, $level, $group, $company, $workcenter, $posA1, $posA2, $posB1);
-
-        $stats = $this->repo->findDashboardStats($year, $tutor);
-
-        self::assertSame(1, $stats['total_stays']);
-        self::assertSame(2, $stats['total_positions']);
-    }
-
-    public function testFindDashboardStatsReturnsZerosForUnrelatedTeacher(): void
+    public function testSearchForViewerReturnsNothingForUnrelatedTeacher(): void
     {
         [$year] = $this->makeChain('41000034');
-        $outsider = (new Teacher(new PersonName('Out', 'Sider')))->setUsername('outsider.dash.1');
+        $outsider = (new Teacher(new PersonName('Out', 'Sider')))->setUsername('outsider.1');
         $this->persist($outsider);
 
-        $stats = $this->repo->findDashboardStats($year, $outsider);
-
-        self::assertSame(0, $stats['total_stays']);
-        self::assertSame(0, $stats['total_positions']);
+        self::assertSame([], $this->repo->searchByYearForViewer($year, 'FFEOE', $outsider));
     }
 
-    public function testFindDashboardStatsFiltersByFamilyHead(): void
-    {
-        $centre  = (new EducationalCentre())->setCode('41000037')->setName('IES 41000037')->setCity('Sevilla');
-        $year    = (new AcademicYear())->setName('2024-2025')->setEducationalCentre($centre);
-        $head    = (new Teacher(new PersonName('Head', 'Fam')))->setUsername('head.dash.1');
-        $famA    = (new ProfessionalFamily())->setName('Informatica')->setAcademicYear($year)->setHead($head);
-        $famB    = (new ProfessionalFamily())->setName('Sanidad')->setAcademicYear($year);
-        $progA   = (new Programme())->setName('DAM')->setAcademicYear($year)->setProfessionalFamily($famA);
-        $progB   = (new Programme())->setName('Enfermeria')->setAcademicYear($year)->setProfessionalFamily($famB);
-        $stayA   = $this->makeStay($year, $progA, 'FFEOE DAM');
-        $stayB   = $this->makeStay($year, $progB, 'FFEOE Enfermeria');
-        $this->persist($centre, $year, $head, $famA, $famB, $progA, $progB, $stayA, $stayB);
-
-        $stats = $this->repo->findDashboardStats($year, $head);
-
-        self::assertSame(1, $stats['total_stays']);
-    }
-
-    public function testFindDashboardStatsFiltersByProgrammeCoordinator(): void
-    {
-        $centre  = (new EducationalCentre())->setCode('41000038')->setName('IES 41000038')->setCity('Sevilla');
-        $year    = (new AcademicYear())->setName('2024-2025')->setEducationalCentre($centre);
-        $coord   = (new Teacher(new PersonName('Co', 'Ord')))->setUsername('coord.dash.1');
-        $fam     = (new ProfessionalFamily())->setName('Informatica')->setAcademicYear($year);
-        $progA   = (new Programme())->setName('DAM')->setAcademicYear($year)->setProfessionalFamily($fam);
-        $progB   = (new Programme())->setName('DAW')->setAcademicYear($year)->setProfessionalFamily($fam);
-        $stayA   = $this->makeStay($year, $progA, 'FFEOE DAM');
-        $stayB   = $this->makeStay($year, $progB, 'FFEOE DAW');
-        $this->persist($centre, $year, $coord, $fam, $progA, $progB, $stayA, $stayB);
-        $progA->addCoordinator($coord);
-        $this->flush();
-
-        $stats = $this->repo->findDashboardStats($year, $coord);
-
-        self::assertSame(1, $stats['total_stays']);
-    }
-
-    public function testFindDashboardStatsFiltersByCentreAdmin(): void
-    {
-        $centre  = (new EducationalCentre())->setCode('41000039')->setName('IES 41000039')->setCity('Sevilla');
-        $year    = (new AcademicYear())->setName('2024-2025')->setEducationalCentre($centre);
-        $admin   = (new Teacher(new PersonName('Centre', 'Admin')))->setUsername('centre.admin.dash.1');
-        $fam     = (new ProfessionalFamily())->setName('Informatica')->setAcademicYear($year);
-        $progA   = (new Programme())->setName('DAM')->setAcademicYear($year)->setProfessionalFamily($fam);
-        $progB   = (new Programme())->setName('DAW')->setAcademicYear($year)->setProfessionalFamily($fam);
-        $stayA   = $this->makeStay($year, $progA, 'FFEOE DAM');
-        $stayB   = $this->makeStay($year, $progB, 'FFEOE DAW');
-        $this->persist($centre, $year, $admin, $fam, $progA, $progB, $stayA, $stayB);
-        $centre->addAdmin($admin);
-        $this->flush();
-
-        $stats = $this->repo->findDashboardStats($year, $admin);
-
-        self::assertSame(2, $stats['total_stays']);
-    }
-
-    public function testFindDashboardStatsFiltersByCompanyLiaison(): void
-    {
-        $centre     = (new EducationalCentre())->setCode('41000040')->setName('IES 41000040')->setCity('Sevilla');
-        $year       = (new AcademicYear())->setName('2024-2025')->setEducationalCentre($centre);
-        $fam        = (new ProfessionalFamily())->setName('Informatica')->setAcademicYear($year);
-        $prog       = (new Programme())->setName('DAM')->setAcademicYear($year)->setProfessionalFamily($fam);
-        $stayWith   = $this->makeStay($year, $prog, 'FFEOE Con Puestos');
-        $stayWithout = $this->makeStay($year, $prog, 'FFEOE Sin Puestos');
-        $liaison    = (new Teacher(new PersonName('En', 'Lace')))->setUsername('liaison.dash.1');
-        $company    = $this->makeCompany($centre, 'Empresa Dash Enlace S.L.');
-        $workcenter = $this->makeWorkcenter($company, 'Sede');
-        $position   = (new TrainingPosition())->setStay($stayWith)->setWorkcenter($workcenter);
-        $this->persist($centre, $year, $fam, $prog, $stayWith, $stayWithout, $liaison, $company, $workcenter, $position);
-        $company->addLiaison($liaison);
-        $this->flush();
-
-        $stats = $this->repo->findDashboardStats($year, $liaison);
-
-        self::assertSame(1, $stats['total_stays']);
-    }
-
-    public function testFindDashboardStatsFiltersByGroupTeacher(): void
-    {
-        $centre  = (new EducationalCentre())->setCode('41000041')->setName('IES 41000041')->setCity('Sevilla');
-        $year    = (new AcademicYear())->setName('2024-2025')->setEducationalCentre($centre);
-        $teacher = (new Teacher(new PersonName('Do', 'Cente')))->setUsername('teacher.dash.1');
-        $fam     = (new ProfessionalFamily())->setName('Informatica')->setAcademicYear($year);
-        $progA   = (new Programme())->setName('DAM')->setAcademicYear($year)->setProfessionalFamily($fam);
-        $progB   = (new Programme())->setName('DAW')->setAcademicYear($year)->setProfessionalFamily($fam);
-        $stayA   = $this->makeStay($year, $progA, 'FFEOE DAM');
-        $stayB   = $this->makeStay($year, $progB, 'FFEOE DAW');
-        $level   = $this->levelOf($progA);
-        $group   = (new Group())->setName('DAM1A')->setProgrammeYear($level);
-        $this->persist($centre, $year, $teacher, $fam, $progA, $progB, $stayA, $stayB, $level, $group);
-        $group->addTeacher($teacher);
-        $this->flush();
-
-        $stats = $this->repo->findDashboardStats($year, $teacher);
-
-        self::assertSame(1, $stats['total_stays']);
-    }
-
-    // ── findActiveAndUpcoming: filtrado por viewer ────────────────────────────
-
-    public function testFindActiveAndUpcomingWithNullViewerReturnsAll(): void
+    public function testSearchForViewerWithNullViewerReturnsAll(): void
     {
         [$year, $prog] = $this->makeChain('41000035');
         $stay2 = $this->makeStay($year, $prog, 'FFEOE DAM B');
         $this->persist($stay2);
 
-        $results = $this->repo->findActiveAndUpcoming($year, null);
+        $results = $this->repo->searchByYearForViewer($year, 'FFEOE',null);
 
         self::assertCount(2, $results);
     }
 
-    public function testFindActiveAndUpcomingFiltersForGroupTutor(): void
+    public function testSearchForViewerFiltersForGroupTutor(): void
     {
         [$year, $progA] = $this->makeChain('41000036');
         $fam   = $progA->getProfessionalFamily();
@@ -619,13 +453,13 @@ class StayRepositoryTest extends RepositoryTestCase
         $group = (new Group())->setName('DAM1A')->setProgrammeYear($level)->addTutor($tutor);
         $this->persist($progB, $stayB, $tutor, $level, $group);
 
-        $results = $this->repo->findActiveAndUpcoming($year, $tutor);
+        $results = $this->repo->searchByYearForViewer($year, 'FFEOE',$tutor);
 
         self::assertCount(1, $results);
         self::assertSame($progA->getName(), $results[0]->getProgrammesSorted()[0]->getName());
     }
 
-    public function testFindActiveAndUpcomingFiltersByFamilyHead(): void
+    public function testSearchForViewerFiltersByFamilyHead(): void
     {
         $centre = (new EducationalCentre())->setCode('41000042')->setName('IES 41000042')->setCity('Sevilla');
         $year   = (new AcademicYear())->setName('2024-2025')->setEducationalCentre($centre);
@@ -638,13 +472,13 @@ class StayRepositoryTest extends RepositoryTestCase
         $stayB  = $this->makeStay($year, $progB, 'FFEOE Enfermeria');
         $this->persist($centre, $year, $head, $famA, $famB, $progA, $progB, $stayA, $stayB);
 
-        $results = $this->repo->findActiveAndUpcoming($year, $head);
+        $results = $this->repo->searchByYearForViewer($year, 'FFEOE',$head);
 
         self::assertCount(1, $results);
         self::assertSame($progA->getName(), $results[0]->getProgrammesSorted()[0]->getName());
     }
 
-    public function testFindActiveAndUpcomingFiltersByProgrammeCoordinator(): void
+    public function testSearchForViewerFiltersByProgrammeCoordinator(): void
     {
         $centre = (new EducationalCentre())->setCode('41000043')->setName('IES 41000043')->setCity('Sevilla');
         $year   = (new AcademicYear())->setName('2024-2025')->setEducationalCentre($centre);
@@ -658,13 +492,13 @@ class StayRepositoryTest extends RepositoryTestCase
         $progA->addCoordinator($coord);
         $this->flush();
 
-        $results = $this->repo->findActiveAndUpcoming($year, $coord);
+        $results = $this->repo->searchByYearForViewer($year, 'FFEOE',$coord);
 
         self::assertCount(1, $results);
         self::assertSame($progA->getName(), $results[0]->getProgrammesSorted()[0]->getName());
     }
 
-    public function testFindActiveAndUpcomingFiltersByCentreAdmin(): void
+    public function testSearchForViewerFiltersByCentreAdmin(): void
     {
         $centre = (new EducationalCentre())->setCode('41000044')->setName('IES 41000044')->setCity('Sevilla');
         $year   = (new AcademicYear())->setName('2024-2025')->setEducationalCentre($centre);
@@ -678,12 +512,12 @@ class StayRepositoryTest extends RepositoryTestCase
         $centre->addAdmin($admin);
         $this->flush();
 
-        $results = $this->repo->findActiveAndUpcoming($year, $admin);
+        $results = $this->repo->searchByYearForViewer($year, 'FFEOE',$admin);
 
         self::assertCount(2, $results);
     }
 
-    public function testFindActiveAndUpcomingFiltersByGroupTeacher(): void
+    public function testSearchForViewerFiltersByGroupTeacher(): void
     {
         $centre  = (new EducationalCentre())->setCode('41000052')->setName('IES 41000052')->setCity('Sevilla');
         $year    = (new AcademicYear())->setName('2024-2025')->setEducationalCentre($centre);
@@ -699,13 +533,13 @@ class StayRepositoryTest extends RepositoryTestCase
         $group->addTeacher($teacher);
         $this->flush();
 
-        $results = $this->repo->findActiveAndUpcoming($year, $teacher);
+        $results = $this->repo->searchByYearForViewer($year, 'FFEOE',$teacher);
 
         self::assertCount(1, $results);
         self::assertSame($progA->getName(), $results[0]->getProgrammesSorted()[0]->getName());
     }
 
-    public function testFindActiveAndUpcomingFiltersByCompanyLiaison(): void
+    public function testSearchForViewerFiltersByCompanyLiaison(): void
     {
         $centre     = (new EducationalCentre())->setCode('41000045')->setName('IES 41000045')->setCity('Sevilla');
         $year       = (new AcademicYear())->setName('2024-2025')->setEducationalCentre($centre);
@@ -721,7 +555,7 @@ class StayRepositoryTest extends RepositoryTestCase
         $company->addLiaison($liaison);
         $this->flush();
 
-        $results = $this->repo->findActiveAndUpcoming($year, $liaison);
+        $results = $this->repo->searchByYearForViewer($year, 'FFEOE',$liaison);
 
         self::assertCount(1, $results);
         self::assertSame($stayWith->getId()->toRfc4122(), $results[0]->getId()->toRfc4122());
@@ -889,155 +723,6 @@ class StayRepositoryTest extends RepositoryTestCase
 
         self::assertCount(1, $rows);
         self::assertSame($stayA->getId()->toRfc4122(), $rows[0]['stay']->getId()->toRfc4122());
-    }
-
-    // ── countPositionsByFamily ───────────────────────────────────────────────
-
-    public function testCountPositionsByFamilyReturnsTotalsPerFamily(): void
-    {
-        $centre   = (new EducationalCentre())->setCode('41000080')->setName('IES 41000080')->setCity('Sevilla');
-        $year     = (new AcademicYear())->setName('2024-2025')->setEducationalCentre($centre);
-        $family   = (new ProfessionalFamily())->setName('Informática')->setAcademicYear($year);
-        $prog     = (new Programme())->setName('DAM')->setAcademicYear($year)->setProfessionalFamily($family);
-        $stay     = $this->makeStay($year, $prog, 'FFEOE DAM 80');
-        $student  = (new Student(new PersonName('Ana', 'Garcia')))->setStudentId('S-80A');
-        $posA     = (new TrainingPosition())->setStay($stay)->setStudent($student);
-        $posB     = (new TrainingPosition())->setStay($stay);
-        $posA->setSigned(true)->setSignedAt(new \DateTimeImmutable('2025-10-01'));
-        $this->persist($centre, $year, $family, $prog, $stay, $student, $posA, $posB);
-
-        $rows = $this->repo->countPositionsByFamily($year);
-
-        self::assertCount(1, $rows);
-        self::assertSame('Informática', $rows[0]['family_name']);
-        self::assertSame(2, $rows[0]['total']);
-        self::assertSame(1, $rows[0]['occupied']);
-        self::assertSame(1, $rows[0]['signed']);
-    }
-
-    public function testCountPositionsByFamilyViewerFilterRestrictsResults(): void
-    {
-        $centre = (new EducationalCentre())->setCode('41000081')->setName('IES 41000081')->setCity('Sevilla');
-        $year   = (new AcademicYear())->setName('2024-2025')->setEducationalCentre($centre);
-        $head   = (new Teacher(new PersonName('Jefa', 'Fam')))->setUsername('head.family.81');
-        $famA   = (new ProfessionalFamily())->setName('Informática')->setAcademicYear($year)->setHead($head);
-        $famB   = (new ProfessionalFamily())->setName('Sanidad')->setAcademicYear($year);
-        $progA  = (new Programme())->setName('DAM')->setAcademicYear($year)->setProfessionalFamily($famA);
-        $progB  = (new Programme())->setName('Enfermería')->setAcademicYear($year)->setProfessionalFamily($famB);
-        $stayA  = $this->makeStay($year, $progA, 'FFEOE DAM 81');
-        $stayB  = $this->makeStay($year, $progB, 'FFEOE Enfermería 81');
-        $posA   = (new TrainingPosition())->setStay($stayA);
-        $posB   = (new TrainingPosition())->setStay($stayB);
-        $this->persist($centre, $year, $head, $famA, $famB, $progA, $progB, $stayA, $stayB, $posA, $posB);
-
-        $rows = $this->repo->countPositionsByFamily($year, $head);
-
-        self::assertCount(1, $rows);
-        self::assertSame('Informática', $rows[0]['family_name']);
-    }
-
-    // ── countStudentsByFamilyState ───────────────────────────────────────────
-
-    public function testCountStudentsByFamilyStateClassifiesStudents(): void
-    {
-        $centre = (new EducationalCentre())->setCode('41000090')->setName('IES 41000090')->setCity('Sevilla');
-        $year   = (new AcademicYear())->setName('2024-2025')->setEducationalCentre($centre);
-        $family = (new ProfessionalFamily())->setName('Informática')->setAcademicYear($year);
-        $prog   = (new Programme())->setName('DAM')->setAcademicYear($year)->setProfessionalFamily($family);
-        $stay   = $this->makeStay($year, $prog, 'FFEOE DAM 90');
-
-        $sDraft      = (new Student(new PersonName('Bo', 'Rrador')))->setStudentId('S-90A');
-        $sPending    = (new Student(new PersonName('Pen', 'Diente')))->setStudentId('S-90B');
-        $sRegistered = (new Student(new PersonName('Re', 'Gistrado')))->setStudentId('S-90C');
-        $sSigned     = (new Student(new PersonName('Fir', 'Mado')))->setStudentId('S-90D');
-        $sUnassigned = (new Student(new PersonName('Sin', 'Plaza')))->setStudentId('S-90E');
-
-        $pDraft      = (new TrainingPosition())->setStay($stay)->setStudent($sDraft)->setState(TrainingPositionState::DRAFT);
-        $pPending    = (new TrainingPosition())->setStay($stay)->setStudent($sPending)->setState(TrainingPositionState::PENDING);
-        $pRegistered = (new TrainingPosition())->setStay($stay)->setStudent($sRegistered)->setState(TrainingPositionState::DONE)->setSigned(false);
-        $pSigned     = (new TrainingPosition())->setStay($stay)->setStudent($sSigned)->setState(TrainingPositionState::DONE)->setSigned(true);
-
-        $this->persist($centre, $year, $family, $prog, $stay,
-            $sDraft, $sPending, $sRegistered, $sSigned, $sUnassigned,
-            $pDraft, $pPending, $pRegistered, $pSigned);
-        $stay->addStudent($sDraft);
-        $stay->addStudent($sPending);
-        $stay->addStudent($sRegistered);
-        $stay->addStudent($sSigned);
-        $stay->addStudent($sUnassigned);
-        $this->flush();
-
-        $rows = $this->repo->countStudentsByFamilyState($year);
-
-        self::assertCount(1, $rows);
-        self::assertSame('Informática', $rows[0]['family_name']);
-        self::assertSame(1, $rows[0]['unassigned']);
-        self::assertSame(1, $rows[0]['draft']);
-        self::assertSame(1, $rows[0]['pending']);
-        self::assertSame(1, $rows[0]['registered']);
-        self::assertSame(1, $rows[0]['signed']);
-    }
-
-    public function testCountStudentsByFamilyStateViewerFilterRestrictsResults(): void
-    {
-        $centre = (new EducationalCentre())->setCode('41000091')->setName('IES 41000091')->setCity('Sevilla');
-        $year   = (new AcademicYear())->setName('2024-2025')->setEducationalCentre($centre);
-        $head   = (new Teacher(new PersonName('Jefa', 'Fam')))->setUsername('head.family.91');
-        $famA   = (new ProfessionalFamily())->setName('Informática')->setAcademicYear($year)->setHead($head);
-        $famB   = (new ProfessionalFamily())->setName('Sanidad')->setAcademicYear($year);
-        $progA  = (new Programme())->setName('DAM')->setAcademicYear($year)->setProfessionalFamily($famA);
-        $progB  = (new Programme())->setName('Enfermería')->setAcademicYear($year)->setProfessionalFamily($famB);
-        $stayA  = $this->makeStay($year, $progA, 'FFEOE DAM 91');
-        $stayB  = $this->makeStay($year, $progB, 'FFEOE Enfermería 91');
-        $sA     = (new Student(new PersonName('Ana', 'García')))->setStudentId('S-91A');
-        $sB     = (new Student(new PersonName('Luis', 'Pérez')))->setStudentId('S-91B');
-        $this->persist($centre, $year, $head, $famA, $famB, $progA, $progB, $stayA, $stayB, $sA, $sB);
-        $stayA->addStudent($sA);
-        $stayB->addStudent($sB);
-        $this->flush();
-
-        $rows = $this->repo->countStudentsByFamilyState($year, $head);
-
-        self::assertCount(1, $rows);
-        self::assertSame('Informática', $rows[0]['family_name']);
-        self::assertSame(1, $rows[0]['unassigned']);
-    }
-
-    // ── findSignedDatesForYear ───────────────────────────────────────────────
-
-    public function testFindSignedDatesForYearReturnsSignedDates(): void
-    {
-        $centre  = (new EducationalCentre())->setCode('41000082')->setName('IES 41000082')->setCity('Sevilla');
-        $year    = (new AcademicYear())->setName('2024-2025')->setEducationalCentre($centre);
-        $family  = (new ProfessionalFamily())->setName('Informática')->setAcademicYear($year);
-        $prog    = (new Programme())->setName('DAM')->setAcademicYear($year)->setProfessionalFamily($family);
-        $stay    = $this->makeStay($year, $prog, 'FFEOE DAM 82');
-        $posA    = (new TrainingPosition())->setStay($stay);
-        $posB    = (new TrainingPosition())->setStay($stay);
-        $posA->setSigned(true)->setSignedAt(new \DateTimeImmutable('2025-10-01'));
-        $posB->setSigned(true)->setSignedAt(new \DateTimeImmutable('2025-11-15'));
-        $this->persist($centre, $year, $family, $prog, $stay, $posA, $posB);
-
-        $dates = $this->repo->findSignedDatesForYear($year);
-
-        self::assertCount(2, $dates);
-        self::assertSame('2025-10-01', $dates[0]->format('Y-m-d'));
-        self::assertSame('2025-11-15', $dates[1]->format('Y-m-d'));
-    }
-
-    public function testFindSignedDatesForYearExcludesUnsignedPositions(): void
-    {
-        $centre  = (new EducationalCentre())->setCode('41000083')->setName('IES 41000083')->setCity('Sevilla');
-        $year    = (new AcademicYear())->setName('2024-2025')->setEducationalCentre($centre);
-        $family  = (new ProfessionalFamily())->setName('Informática')->setAcademicYear($year);
-        $prog    = (new Programme())->setName('DAM')->setAcademicYear($year)->setProfessionalFamily($family);
-        $stay    = $this->makeStay($year, $prog, 'FFEOE DAM 83');
-        $pos     = (new TrainingPosition())->setStay($stay);
-        $this->persist($centre, $year, $family, $prog, $stay, $pos);
-
-        $dates = $this->repo->findSignedDatesForYear($year);
-
-        self::assertEmpty($dates);
     }
 
     // ── findOverlappingPeriod ────────────────────────────────────────────────

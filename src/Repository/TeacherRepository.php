@@ -199,23 +199,6 @@ class TeacherRepository extends ServiceEntityRepository implements PasswordUpgra
         $this->getEntityManager()->flush();
     }
 
-    /** @return Teacher[] */
-    public function search(string $query, int $limit = 10): array
-    {
-        $q = '%' . $query . '%';
-
-        return $this->createQueryBuilder('t')
-            ->where('UNACCENT(LOWER(t.name.firstName)) LIKE UNACCENT(LOWER(:q))')
-            ->orWhere('UNACCENT(LOWER(t.name.lastName)) LIKE UNACCENT(LOWER(:q))')
-            ->orWhere('UNACCENT(LOWER(t.username)) LIKE UNACCENT(LOWER(:q))')
-            ->setParameter('q', $q)
-            ->orderBy('t.name.lastName', 'ASC')
-            ->addOrderBy('t.name.firstName', 'ASC')
-            ->setMaxResults($limit)
-            ->getQuery()
-            ->getResult();
-    }
-
     public function countAll(): int
     {
         return (int) $this->createQueryBuilder('t')

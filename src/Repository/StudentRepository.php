@@ -6,9 +6,6 @@ namespace App\Repository;
 
 use App\Entity\AcademicYear;
 use App\Entity\EducationalCentre;
-use App\Entity\Group;
-use App\Entity\Programme;
-use App\Entity\ProgrammeYear;
 use App\Entity\Student;
 use App\Entity\StudentYearProfile;
 use App\Entity\Teacher;
@@ -255,34 +252,6 @@ class StudentRepository extends ServiceEntityRepository
             ->andWhere('gt.id = :teacher OR pc.id = :teacher OR f.head = :teacher')
             ->setParameter('year', $year->getId(), 'uuid')
             ->setParameter('teacher', $teacher->getId(), 'uuid');
-    }
-
-    public function countByActiveYear(EducationalCentre $centre, ?Teacher $viewer = null, ?AcademicYear $year = null): int
-    {
-        $year ??= $centre->getActiveAcademicYear();
-        if ($year === null) {
-            return 0;
-        }
-
-        $qb = $this->createQueryBuilder('s')
-            ->select('COUNT(DISTINCT s.id)')
-            ->join('s.groups', 'g')
-            ->join('g.programmeYear', 'py')
-            ->join('py.programme', 'prog')
-            ->join('prog.professionalFamily', 'f')
-            ->where('f.academicYear = :year')
-            ->setParameter('year', $year->getId(), 'uuid');
-
-        if ($viewer !== null && !$viewer->isAdmin()) {
-            $qb->andWhere($qb->expr()->orX(
-                'EXISTS(SELECT 1 FROM ' . AcademicYear::class . ' vay JOIN vay.educationalCentre vvec JOIN vvec.admins vadm WHERE vay.id = :year AND vadm.id = :viewer)',
-                'f.head = :viewer',
-                'EXISTS(SELECT 1 FROM ' . ProgrammeYear::class . ' vpy JOIN vpy.coordinators vc WHERE vpy = py AND vc.id = :viewer)',
-                'EXISTS(SELECT 1 FROM ' . Group::class . ' vg JOIN vg.programmeYear vgpy WHERE vgpy.programme = prog AND (:viewer MEMBER OF vg.tutors OR :viewer MEMBER OF vg.teachers))',
-            ))->setParameter('viewer', $viewer->getId(), 'uuid');
-        }
-
-        return (int) $qb->getQuery()->getSingleScalarResult();
     }
 
     /**

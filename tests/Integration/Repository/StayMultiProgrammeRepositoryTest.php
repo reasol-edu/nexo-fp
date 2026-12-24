@@ -93,22 +93,10 @@ class StayMultiProgrammeRepositoryTest extends RepositoryTestCase
         $from = new \DateTimeImmutable('-60 days');
         $to   = new \DateTimeImmutable('+60 days');
 
-        self::assertCount(1, $this->stays->findActiveAndUpcoming($s['year'], $s['coordDam']));
         self::assertCount(1, $this->stays->searchByYearForViewer($s['year'], 'DAM', $s['coordDam']));
         self::assertCount(1, $this->stays->searchByYearForViewer($s['year'], 'FFEOE'));
         self::assertCount(1, $this->stays->findOverlappingPeriod($s['year'], $from, $to, $s['coordDaw']));
         self::assertCount(0, $this->stays->findOverlappingPeriod($s['year'], $from, $to, $s['outsider']));
-    }
-
-    public function testDashboardCountersCountTheSharedStayOnce(): void
-    {
-        $s = $this->scenario();
-
-        $stats = $this->stays->findDashboardStats($s['year'], $s['coordDam']);
-
-        self::assertSame(1, $stats['total_stays']);
-        self::assertSame(3, $stats['total_positions']);
-        self::assertSame(2, $stats['occupied']);
     }
 
     public function testPaginatedListsForACoordinatorCanBeIteratedNotJustCounted(): void
@@ -126,55 +114,6 @@ class StayMultiProgrammeRepositoryTest extends RepositoryTestCase
         $pending = new \App\Pagination\Paginator($this->positions->createPendingSignaturesQuery($s['year'], viewer: $s['coordDam']), 1, 20, false);
         self::assertSame(1, $pending->getTotalItems());
         self::assertCount(1, iterator_to_array($pending->getItems()));
-    }
-
-    // ── Recuentos por familia ─────────────────────────────────────────────────
-
-    public function testPositionCountsFollowTheFamilyOfTheOfferedLevelsOrTheStudent(): void
-    {
-        $s = $this->scenario();
-
-        $rows = [];
-        foreach ($this->stays->countPositionsByFamily($s['year']) as $row) {
-            $rows[$row['family_name']] = $row;
-        }
-
-        // Informática: el puesto compartido libre (DAW+DAM) y el puesto de DAM (ocupado por el alumno de DAM)
-        // Sanidad: el puesto compartido libre ofertado también a Cuidados y el ocupado por la alumna de Cuidados
-        self::assertSame(2, $rows['Informática']['total']);
-        self::assertSame(1, $rows['Informática']['occupied']);
-        self::assertSame(2, $rows['Sanidad']['total']);
-        self::assertSame(1, $rows['Sanidad']['occupied']);
-        self::assertSame(1, $rows['Sanidad']['signed']);
-    }
-
-    public function testStudentCountsFollowEachStudentsFamily(): void
-    {
-        $s = $this->scenario();
-
-        $rows = [];
-        foreach ($this->stays->countStudentsByFamilyState($s['year']) as $row) {
-            $rows[$row['family_name']] = $row;
-        }
-
-        // Informática: Ana (DAW) sin puesto, Luis (DAM) con puesto en borrador
-        self::assertSame(1, $rows['Informática']['unassigned']);
-        self::assertSame(1, $rows['Informática']['draft']);
-        // Sanidad: Eva (Cuidados) con puesto registrado y firmado
-        self::assertSame(0, $rows['Sanidad']['unassigned']);
-        self::assertSame(1, $rows['Sanidad']['signed']);
-    }
-
-    public function testFamilyCountsRespectTheViewerFilter(): void
-    {
-        $s = $this->scenario();
-
-        // La jefatura de Informática ve la estancia (por DAW y DAM) y por tanto todas sus familias.
-        $names = array_column($this->stays->countPositionsByFamily($s['year'], $s['head']), 'family_name');
-        self::assertContains('Informática', $names);
-
-        self::assertSame([], $this->stays->countPositionsByFamily($s['year'], $s['outsider']));
-        self::assertSame([], $this->stays->countStudentsByFamilyState($s['year'], $s['outsider']));
     }
 
     // ── Repositorios de apoyo a la gestión por enseñanza ──────────────────────

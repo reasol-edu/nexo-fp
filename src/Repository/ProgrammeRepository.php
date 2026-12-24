@@ -7,10 +7,8 @@ namespace App\Repository;
 use App\Entity\AcademicYear;
 use App\Entity\EducationalCentre;
 use App\Entity\Programme;
-use App\Entity\ProgrammeYear;
 use App\Entity\ProfessionalFamily;
 use App\Entity\Teacher;
-use App\Entity\Stay;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -170,22 +168,6 @@ class ProgrammeRepository extends ServiceEntityRepository
             ->getOneOrNullResult();
     }
 
-    /** ¿Coordina el docente algún nivel de la enseñanza? */
-    public function isCoordinatorOf(Teacher $teacher, Programme $programme): bool
-    {
-        return $this->createQueryBuilder('p')
-            ->select('1')
-            ->join('p.programmeYears', 'py')
-            ->join('py.coordinators', 'c')
-            ->where('p.id = :programme')
-            ->andWhere('c.id = :teacher')
-            ->setParameter('programme', $programme->getId(), 'uuid')
-            ->setParameter('teacher', $teacher->getId(), 'uuid')
-            ->setMaxResults(1)
-            ->getQuery()
-            ->getOneOrNullResult() !== null;
-    }
-
     /** ¿Coordina el docente algún nivel de alguna enseñanza del centro? */
     public function isCoordinatorInCentre(Teacher $teacher, EducationalCentre $centre): bool
     {
@@ -201,60 +183,5 @@ class ProgrammeRepository extends ServiceEntityRepository
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult() !== null;
-    }
-
-    /**
-     * Enseñanzas del curso de las que el docente coordina algún nivel.
-     *
-     * @return Programme[]
-     */
-    public function findCoordinatedByAcademicYear(Teacher $teacher, AcademicYear $year): array
-    {
-        return $this->createQueryBuilder('p')
-            ->join('p.professionalFamily', 'f')
-            ->where('p.academicYear = :year')
-            ->andWhere('EXISTS(SELECT 1 FROM ' . ProgrammeYear::class . ' cpy JOIN cpy.coordinators cc WHERE cpy.programme = p AND cc.id = :teacher)')
-            ->setParameter('year', $year->getId(), 'uuid')
-            ->setParameter('teacher', $teacher->getId(), 'uuid')
-            ->orderBy('f.name', 'ASC')
-            ->addOrderBy('p.name', 'ASC')
-            ->getQuery()
-            ->getResult();
-    }
-
-    /**
-     * Programmes the teacher can create stays for: either as coordinator or as family head.
-     * Two queries merged in PHP to avoid the MySQL DISTINCT + ORDER BY restriction.
-     *
-     * @return Programme[]
-     */
-    public function findCreatableByAcademicYear(Teacher $teacher, AcademicYear $year): array
-    {
-        $coordinated = $this->findCoordinatedByAcademicYear($teacher, $year);
-
-        /** @var Programme[] $headed */
-        $headed = $this->createQueryBuilder('p')
-            ->join('p.professionalFamily', 'f')
-            ->where('p.academicYear = :year')
-            ->andWhere('f.head = :teacher')
-            ->setParameter('year', $year->getId(), 'uuid')
-            ->setParameter('teacher', $teacher->getId(), 'uuid')
-            ->orderBy('f.name', 'ASC')
-            ->addOrderBy('p.name', 'ASC')
-            ->getQuery()
-            ->getResult();
-
-        $all = [];
-        foreach (array_merge($coordinated, $headed) as $p) {
-            $all[$p->getId()->toRfc4122()] = $p;
-        }
-
-        usort($all, fn (Programme $a, Programme $b): int =>
-            [$a->getProfessionalFamily()->getName(), $a->getName()]
-            <=>
-            [$b->getProfessionalFamily()->getName(), $b->getName()]
-        );
-
-        return $all;
     }
 }
