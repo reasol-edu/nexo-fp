@@ -23,7 +23,8 @@ en tu centro.
 
 Tu dirección de correo se usa para los [avisos automáticos](14-avisos-por-correo.md) y para recuperar la
 contraseña. Cuando la cambias en **Mi perfil**, recibes un mensaje en la **nueva** dirección con un enlace
-de verificación válido 24 horas. El cambio no tiene efecto hasta que lo confirmas; mientras tanto sigue
+de verificación válido 24 horas. Con acceso local, para cambiarla hay que escribir también la contraseña
+actual, porque ese correo permite restablecerla. El cambio no tiene efecto hasta que lo confirmas; mientras tanto sigue
 activa la dirección anterior.
 
 ## Qué puedes hacer según tus responsabilidades
