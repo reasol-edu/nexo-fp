@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Tema oscuro. De partida se sigue la preferencia del dispositivo; cada docente puede fijar el claro o el oscuro en «Mi perfil → Ajustes», y Administración el de partida en los ajustes globales.
 - Los puestos se editan en un panel lateral sin salir de la estancia, que se actualiza al guardar. En pantallas pequeñas se abre la página completa, como hasta ahora.
 - Encabezado y pie de los informes PDF configurables, para toda la plataforma o por centro: un editor con tablas, campos que rellena la aplicación, dos logotipos y vista previa. Los informes estrenan el encabezado predeterminado, con el centro, el título, el curso y el número de página.
 - Verificación en dos pasos opcional: además de la contraseña, un código de una aplicación del móvil, con códigos de recuperación. Viene desactivada; la habilita Administración en los ajustes globales, donde también puede hacerla obligatoria para quienes administran la plataforma o un centro. El comando `app:two-factor:reset` la desactiva en una cuenta que ha perdido el móvil.

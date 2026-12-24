@@ -8,9 +8,14 @@ export default class extends Controller {
 
         // String() evita el typecast JSON de Stimulus: "true"/"false" llegarían
         // al servidor como bool y PHP los coercionaría a "1"/"".
-        component.action('save', {
+        await component.action('save', {
             key: this.element.dataset.settingKey,
             value: String(this.element.value),
         });
+
+        // El tema lo escribe el servidor en <html>, fuera del componente que se acaba de redibujar.
+        if (this.element.dataset.settingKey === 'display.theme') {
+            window.location.reload();
+        }
     }
 }

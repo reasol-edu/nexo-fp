@@ -17,6 +17,11 @@ settings.hub.help: 'Personaliza los ajustes predeterminados para los docentes de
 settings.hub.manage: 'Configurar'
 
 # ── Definiciones de ajustes ───────────────────────────────────────────────────
+settings.key.display_theme.label: 'Tema de la aplicación'
+settings.key.display_theme.description: 'Colores claros, oscuros o los que prefiera el dispositivo. Cada docente puede elegir el suyo.'
+settings.key.display_theme.choice.system: 'Según el dispositivo'
+settings.key.display_theme.choice.light: 'Claro'
+settings.key.display_theme.choice.dark: 'Oscuro'
 settings.key.page_size.label: 'Resultados por página'
 settings.key.page_size.description: 'Número de elementos que se muestran en los listados.'
 

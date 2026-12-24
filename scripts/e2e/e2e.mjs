@@ -626,6 +626,52 @@ const TESTS = [
     },
   },
   {
+    name: 'tema oscuro: se elige en el perfil, llega a los desplegables y respeta el papel de los informes',
+    run: async (page) => {
+      const themeIs = (theme) => page.waitForFunction((t) => document.documentElement.dataset.themeApplied === t, theme);
+      const choose = async (value) => {
+        await page.goto(`${BASE}/perfil/ajustes`, { waitUntil: 'networkidle' });
+        await page.locator('select[data-setting-key="display.theme"]').selectOption(value);
+      };
+      const style = (locator, property) => locator.evaluate((el, p) => getComputedStyle(el)[p], property);
+      const shot = async (name) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/tema-${name}.png` }); };
+      try {
+        await choose('dark');
+        await themeIs('dark');
+
+        await page.goto(`${BASE}/estancias`, { waitUntil: 'networkidle' });
+        const control = page.locator('.ts-wrapper.single .ts-control').first();
+        assert((await style(control, 'backgroundImage')) === 'none', 'el desplegable conserva el degradado claro de TomSelect');
+        await control.click();
+        const dropdown = page.locator('.ts-dropdown:visible').first();
+        await dropdown.waitFor();
+        await page.waitForTimeout(300);
+        for (const part of [control, dropdown]) {
+          const background = await style(part, 'backgroundColor');
+          assert(background === 'rgb(27, 23, 35)', `el desplegable abierto no es oscuro: ${background}`);
+        }
+        await shot('desplegable');
+
+        await page.goto(`${BASE}/mi-centro/ajustes`, { waitUntil: 'networkidle' });
+        const paper = page.locator('.report-layout').first();
+        await paper.scrollIntoViewIfNeeded();
+        assert((await style(paper, 'backgroundColor')) === 'rgb(255, 255, 255)', 'el editor de los informes no está sobre papel blanco');
+        await shot('informes');
+
+        await openStay(page, DAW_STAY);
+        await page.locator('a[data-action="position-panel#open"]:visible').nth(1).click();
+        const frame = page.frameLocator('dialog.side-panel iframe');
+        await frame.locator('#details').waitFor();
+        assert((await style(frame.locator('html'), 'colorScheme')) === 'dark', 'el panel lateral no sigue el tema');
+        await page.waitForTimeout(400);
+        await shot('panel');
+      } finally {
+        await choose('__default__');
+        await themeIs('light');
+      }
+    },
+  },
+  {
     name: 'editar un puesto en el panel lateral: avisa si hay cambios sin guardar, guarda y actualiza la estancia',
     run: async (page) => {
       const url = `${BASE}${await openStay(page, DAW_STAY)}`;
@@ -909,6 +955,28 @@ async function check(label, fn) {
 
 for (const t of TESTS) await check(t.name, () => t.run(page));
 for (const [name, target] of A11Y_PAGES) await check(`a11y: ${name}`, () => auditA11y(page, name, target));
+
+// Las mismas pantallas y las de acceso con el tema oscuro, que sigue al dispositivo mientras nadie elija otro.
+await page.emulateMedia({ colorScheme: 'dark' });
+for (const [name, target] of A11Y_PAGES) {
+  await check(`a11y tema oscuro: ${name}`, async () => {
+    await auditA11y(page, name, target);
+    const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    assert(background === 'rgb(19, 16, 26)', `la página no está oscura: ${background}`);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/oscuro-${name}.png` });
+  });
+}
+await check('a11y tema oscuro: inicio de sesión', async () => {
+  const other = await browser.newContext({ colorScheme: 'dark' });
+  try {
+    const login = await other.newPage();
+    await auditA11y(login, 'inicio-de-sesion', '/login');
+    if (process.env.SHOTS) await login.screenshot({ path: `${process.env.SHOTS}/oscuro-login.png` });
+  } finally {
+    await other.close();
+  }
+});
+await page.emulateMedia({ colorScheme: 'light' });
 
 // Móvil (iPhone 12/13): mismas pantallas, más desbordamiento horizontal y tamaño de los objetivos táctiles.
 await page.setViewportSize({ width: 390, height: 844 });

@@ -189,7 +189,7 @@ check_levels_migration() {
   # SQLite guarda los ids como CHAR(36) y el mapeo del ORM espera BLOB: siempre hay diferencias de tipo, sin interés.
   [ "$kind" = sq ] && return
   echo "▸ diferencias esquema migrado ↔ mapeo del ORM (en las tablas de esta versión):"
-  local diff; diff="$(php -d memory_limit=1G bin/console doctrine:schema:update --dump-sql 2>&1 | grep -iE "programme_year_coordinator|stay_programme_year|stay_programme\b|programme_coordinator|\bworker\b|force_password_change|calendar_feed|totp|backup_codes|setting_image|setting_value.*LONGTEXT|setting_value.*TEXT" || true)"
+  local diff; diff="$(php -d memory_limit=1G bin/console doctrine:schema:update --dump-sql 2>&1 | grep -iE "programme_year_coordinator|stay_programme_year|stay_programme\b|programme_coordinator|\bworker\b|force_password_change|calendar_feed|totp|backup_codes|setting_image|\bchoices\b|setting_value.*LONGTEXT|setting_value.*TEXT" || true)"
   if [ -z "$diff" ]; then ok "sin diferencias"; else fail "diferencias de esquema:"; echo "$diff" | sed 's/^/    /'; fi
 }
 

@@ -1,0 +1,29 @@
+{# Aspecto de los desplegables con buscador en los formularios de empresa, centro y familias. #}
+<style>
+.ts-wrapper { font-size: 0.875rem; }
+.ts-control {
+    border-radius: 0.75rem !important;
+    border-color: var(--color-gray-200) !important;
+    background-color: var(--color-gray-50) !important;
+    padding: 0.5rem 0.875rem !important;
+    box-shadow: none !important;
+    gap: 0.25rem;
+}
+.ts-control:focus-within {
+    border-color: var(--color-plum-500) !important;
+    background-color: var(--surface) !important;
+    box-shadow: 0 0 0 3px rgb(135 107 175 / 0.2) !important;
+}
+.ts-control .item {
+    background: var(--color-plum-100);
+    color: var(--color-plum-700);
+    border: 1px solid var(--color-plum-200);
+    border-radius: 0.5rem;
+    padding: 0.125rem 0.375rem;
+    font-size: 0.8125rem;
+}
+.ts-control .item .remove { color: var(--color-plum-500); border-left-color: var(--color-plum-200); }
+.ts-dropdown { border-radius: 0.75rem; border-color: var(--color-gray-200); box-shadow: 0 4px 12px rgb(0 0 0 / 0.08); overflow: hidden; }
+.ts-dropdown .option { padding: 0.5rem 0.875rem; }
+.ts-dropdown .option.active { background-color: var(--color-plum-50); color: var(--color-plum-950); }
+</style>

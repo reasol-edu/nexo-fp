@@ -43,6 +43,10 @@ class SettingDefinition
     #[ORM\Column(nullable: true)]
     private ?int $maxValue = null;
 
+    /** Las opciones de un ajuste SettingType::Choice, separadas por comas. */
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $choices = null;
+
     public function getId(): Uuid
     {
         return $this->id;
@@ -144,6 +148,20 @@ class SettingDefinition
         return $this;
     }
 
+    /** @return list<string> */
+    public function getChoices(): array
+    {
+        return $this->choices === null ? [] : explode(',', $this->choices);
+    }
+
+    /** @param list<string> $choices */
+    public function setChoices(array $choices): static
+    {
+        $this->choices = implode(',', $choices);
+
+        return $this;
+    }
+
     /**
      * Returns true if $value is acceptable for this definition.
      * Booleans must be 'true' or 'false'.
@@ -156,6 +174,7 @@ class SettingDefinition
             SettingType::Boolean => in_array($value, ['true', 'false'], true),
             SettingType::Integer => $this->isIntValueValid($value),
             SettingType::String, SettingType::Layout => $this->isStringValueValid($value),
+            SettingType::Choice  => in_array($value, $this->getChoices(), true),
             SettingType::Image   => false,   // solo se sube (SettingImageController)
         };
     }

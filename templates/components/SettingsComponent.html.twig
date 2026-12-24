@@ -95,6 +95,28 @@
                             </option>
                         </select>
 
+                    {% elseif def.type.value == 'choice' %}
+                        <select
+                            aria-label="{{ ('settings.key.' ~ keySlug ~ '.label')|trans({}, 'settings') }}"
+                            class="rounded-lg border border-gray-200 bg-gray-50 py-1.5 pl-3 pr-8 text-sm text-gray-900
+                                   focus:border-plum-500 focus:outline-none focus:ring-3 focus:ring-plum-500/20
+                                   transition-colors cursor-pointer
+                                   disabled:cursor-not-allowed disabled:opacity-50"
+                            {{ parentLock is not null ? 'disabled' : '' }}
+                            data-controller="setting-save"
+                            data-action="change->setting-save#save"
+                            data-setting-key="{{ key }}">
+                            <option value="__default__" {{ displayValue is null ? 'selected' : '' }} {{ isLocked ? 'disabled' : '' }}>
+                                {{ 'settings.default_label'|trans({}, 'settings') }}
+                                ({{ ('settings.key.' ~ keySlug ~ '.choice.' ~ row.inheritedValue)|trans({}, 'settings') }})
+                            </option>
+                            {% for choice in def.choices %}
+                                <option value="{{ choice }}" {{ displayValue == choice ? 'selected' : '' }}>
+                                    {{ ('settings.key.' ~ keySlug ~ '.choice.' ~ choice)|trans({}, 'settings') }}
+                                </option>
+                            {% endfor %}
+                        </select>
+
                     {% elseif def.type.value == 'integer' %}
                         {% if def.minValue is not null and def.maxValue is not null %}
                             {% set intPlaceholder = effective ~ ' (' ~ def.minValue ~ '–' ~ def.maxValue ~ ')' %}

@@ -350,7 +350,7 @@
                             {# Donut — Estudiantes #}
                             <div class="flex flex-col items-center gap-1.5 shrink-0">
                                 <svg viewBox="0 0 64 64" class="h-16 w-16" xmlns="http://www.w3.org/2000/svg">
-                                    <circle cx="32" cy="32" r="{{ _r }}" fill="none" stroke="#f3f4f6" stroke-width="8"/>
+                                    <circle cx="32" cy="32" r="{{ _r }}" fill="none" class="stroke-gray-100" stroke-width="8"/>
                                     {%- if _st > 0 -%}
                                         {%- if _sw > 0 -%}
                                         {%- if _sn == 0 -%}
@@ -383,7 +383,7 @@
                                     {%- endif -%}
                                     <text x="32" y="32" text-anchor="middle" dominant-baseline="middle"
                                           font-size="{{ (_sw ~ '/' ~ _st)|length > 5 ? 8 : 10 }}"
-                                          font-weight="bold" fill="#374151">{{ _sw }}/{{ _st }}</text>
+                                          font-weight="bold" class="fill-gray-700">{{ _sw }}/{{ _st }}</text>
                                 </svg>
                                 <span class="text-xs text-gray-400">{{ 'stays.card.students'|trans({}, 'stays') }}</span>
                             </div>
@@ -418,7 +418,7 @@
                             {# Donut — Puestos formativos #}
                             <div class="flex flex-col items-center gap-1.5 shrink-0">
                                 <svg viewBox="0 0 64 64" class="h-16 w-16" xmlns="http://www.w3.org/2000/svg">
-                                    <circle cx="32" cy="32" r="{{ _r }}" fill="none" stroke="#f3f4f6" stroke-width="8"/>
+                                    <circle cx="32" cy="32" r="{{ _r }}" fill="none" class="stroke-gray-100" stroke-width="8"/>
                                     {%- if _pt > 0 -%}
                                         {%- set _solo_f = _pp == 0 and _pr == 0 and _ps == 0 -%}
                                         {%- set _solo_p = _pf == 0 and _pr == 0 and _ps == 0 -%}
@@ -426,11 +426,11 @@
                                         {%- set _solo_s = _pf == 0 and _pp == 0 and _pr == 0 -%}
                                         {%- if _pf > 0 -%}
                                         {%- if _solo_f -%}
-                                        <circle cx="32" cy="32" r="{{ _r }}" fill="none" stroke="#d1d5db" stroke-width="8">
+                                        <circle cx="32" cy="32" r="{{ _r }}" fill="none" class="stroke-gray-300" stroke-width="8">
                                             <title>{{ 'stays.card.donut.unassigned'|trans({'%count%': _pf}, 'stays') }} (100%)</title>
                                         </circle>
                                         {%- else -%}
-                                        <circle cx="32" cy="32" r="{{ _r }}" fill="none" stroke="#d1d5db" stroke-width="8"
+                                        <circle cx="32" cy="32" r="{{ _r }}" fill="none" class="stroke-gray-300" stroke-width="8"
                                                 stroke-dasharray="{{ _df }} {{ _c }}"
                                                 stroke-dashoffset="{{ _c }}"
                                                 transform="rotate(-90 32 32)">
@@ -483,7 +483,7 @@
                                     {%- endif -%}
                                     <text x="32" y="32" text-anchor="middle" dominant-baseline="middle"
                                           font-size="{{ (_ps ~ '/' ~ _pt)|length > 5 ? 8 : 10 }}"
-                                          font-weight="bold" fill="#374151">{{ _ps }}/{{ _pt }}</text>
+                                          font-weight="bold" class="fill-gray-700">{{ _ps }}/{{ _pt }}</text>
                                 </svg>
                                 <span class="text-xs text-gray-400">{{ 'stays.card.positions'|trans({}, 'stays') }}</span>
                             </div>

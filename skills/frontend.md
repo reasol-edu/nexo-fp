@@ -58,6 +58,18 @@ Thin client-side behaviors, each a small, focused controller:
   «desplegables de TomSelect» opens every picker and fails if one is clipped.
 - **Icons** (`symfony/ux-icons`): Heroicons under `assets/icons/heroicons`.
 
+## Dark theme
+
+`assets/styles/dark.css` redefines Tailwind's colour variables under `<html data-theme-applied="dark">`, so templates need no
+`dark:` classes. When writing markup or CSS:
+
+- Use Tailwind colour classes, or `var(--color-…)` / `var(--surface)` (the "white" of cards) in CSS. No hex values.
+- A new solid colour with white text on it (e.g. `bg-teal-600 text-white`) must be added to the "original tones" list there.
+- What imitates paper or must stay white (report editor, QR code, logos) uses `bg-[#fff]`.
+
+The setting is `display.theme` (`ui_theme()`); `public/static/theme.js` resolves "system". `make e2e` audits every page in both
+themes, but axe can't judge text over gradients: look at a screenshot too.
+
 ## CSP-relevant frontend quirks
 
 The full policy is sent in report-only mode; pages must already comply, because it will become binding:

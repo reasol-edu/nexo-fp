@@ -4,6 +4,7 @@ Cada docente puede ajustar algunas preferencias desde **Mi perfil → Ajustes** 
 
 | Ajuste | Qué hace |
 |--------|----------|
+| Tema de la aplicación | Colores claros, oscuros o, si no eliges, los que prefiera el dispositivo |
 | Resultados por página | Cuántos elementos se muestran en los listados (de 5 a 100) |
 | Notificaciones por email | Interruptor general de todos los correos automáticos |
 | Email al asignar tutoría docente | Aviso cuando se te asigna como tutor/a dual docente de un puesto |

@@ -1,0 +1,144 @@
+/* Tema oscuro. Lo activa data-theme-applied="dark" en <html> (public/static/theme.js, según el ajuste display.theme).
+
+   Las plantillas no cambian: se redefinen las variables de color de Tailwind, y con ellas todas las clases, incluidas sus variantes
+   (hover:, focus:, /50…). La escala de grises se invierte; de los demás colores, los tonos claros (50-300, fondos y bordes) pasan a ser
+   tintes translúcidos y los oscuros (600-950, texto) se aclaran.
+
+   Un fondo de color con texto blanco necesita sus tonos originales: el segundo bloque los devuelve dentro de esos elementos. Si se
+   estrena una clase así (bg-teal-600 con text-white), hay que añadirla allí; la auditoría de `make e2e` lo detecta. */
+
+:root { --surface: #fff; }   /* el «blanco» de tarjetas, listados y campos */
+
+:root[data-theme-applied="dark"] { color-scheme: dark; }
+:root[data-theme-applied="dark"] body { background-color: var(--color-gray-50); color: var(--color-gray-900); }
+
+:root[data-theme-applied="dark"],
+:root[data-theme-applied="dark"] .bg-white {
+    --surface: #1b1723;
+
+    --color-gray-50: #13101a;
+    --color-gray-100: #231e2d;
+    --color-gray-200: #352e42;
+    --color-gray-300: #756c85;   /* borde de los campos: 3:1 sobre la tarjeta */
+    --color-gray-400: #a098ae;
+    --color-gray-500: #aaa3b7;
+    --color-gray-600: #bbb5c6;
+    --color-gray-700: #ccc7d5;
+    --color-gray-800: #dddae4;
+    --color-gray-900: #f1eff5;
+    --color-gray-950: #faf9fc;
+
+    --color-plum-50: rgb(163 141 197 / 0.12);
+    --color-plum-100: rgb(163 141 197 / 0.2);
+    --color-plum-200: rgb(163 141 197 / 0.35);
+    --color-plum-300: rgb(163 141 197 / 0.5);
+    --color-plum-400: #a38dc5;
+    --color-plum-500: #b5a2d2;
+    --color-plum-600: #c4b4de;
+    --color-plum-700: #cfc2e5;
+    --color-plum-800: #ddd3ed;
+    --color-plum-900: #ebe5f5;
+    --color-plum-950: #f6f3f9;
+
+    --color-red-50: color-mix(in srgb, var(--color-red-400) 12%, transparent);
+    --color-red-100: color-mix(in srgb, var(--color-red-400) 20%, transparent);
+    --color-red-200: color-mix(in srgb, var(--color-red-400) 35%, transparent);
+    --color-red-300: color-mix(in srgb, var(--color-red-400) 55%, transparent);
+    --color-red-500: color-mix(in srgb, var(--color-red-400) 80%, white);
+    --color-red-600: color-mix(in srgb, var(--color-red-400) 65%, white);
+    --color-red-700: color-mix(in srgb, var(--color-red-400) 60%, white);
+    --color-red-800: color-mix(in srgb, var(--color-red-400) 45%, white);
+
+    --color-amber-50: color-mix(in srgb, var(--color-amber-400) 12%, transparent);
+    --color-amber-100: color-mix(in srgb, var(--color-amber-400) 20%, transparent);
+    --color-amber-200: color-mix(in srgb, var(--color-amber-400) 35%, transparent);
+    --color-amber-300: color-mix(in srgb, var(--color-amber-400) 50%, transparent);
+    --color-amber-600: color-mix(in srgb, var(--color-amber-400) 75%, white);
+    --color-amber-700: color-mix(in srgb, var(--color-amber-400) 65%, white);
+    --color-amber-800: color-mix(in srgb, var(--color-amber-400) 45%, white);
+    --color-amber-900: color-mix(in srgb, var(--color-amber-400) 40%, white);
+
+    --color-green-50: color-mix(in srgb, var(--color-green-400) 12%, transparent);
+    --color-green-100: color-mix(in srgb, var(--color-green-400) 20%, transparent);
+    --color-green-200: color-mix(in srgb, var(--color-green-400) 35%, transparent);
+    --color-green-300: color-mix(in srgb, var(--color-green-400) 50%, transparent);
+    --color-green-600: color-mix(in srgb, var(--color-green-400) 75%, white);
+    --color-green-700: color-mix(in srgb, var(--color-green-400) 65%, white);
+    --color-green-800: color-mix(in srgb, var(--color-green-400) 45%, white);
+
+    --color-emerald-100: color-mix(in srgb, var(--color-emerald-400) 20%, transparent);
+    --color-emerald-600: color-mix(in srgb, var(--color-emerald-400) 75%, white);
+    --color-emerald-700: color-mix(in srgb, var(--color-emerald-400) 65%, white);
+
+    --color-blue-50: color-mix(in srgb, var(--color-blue-400) 12%, transparent);
+    --color-blue-200: color-mix(in srgb, var(--color-blue-400) 35%, transparent);
+    --color-blue-600: color-mix(in srgb, var(--color-blue-400) 70%, white);
+    --color-blue-700: color-mix(in srgb, var(--color-blue-400) 60%, white);
+    --color-blue-800: color-mix(in srgb, var(--color-blue-400) 45%, white);
+    --color-blue-900: color-mix(in srgb, var(--color-blue-400) 40%, white);
+
+    --color-slate-100: color-mix(in srgb, var(--color-slate-400) 20%, transparent);
+    --color-slate-300: color-mix(in srgb, var(--color-slate-400) 50%, transparent);
+    --color-slate-600: color-mix(in srgb, var(--color-slate-400) 65%, white);
+    --color-slate-800: color-mix(in srgb, var(--color-slate-400) 35%, white);
+
+    --color-indigo-50: color-mix(in srgb, var(--color-indigo-400) 12%, transparent);
+    --color-indigo-100: color-mix(in srgb, var(--color-indigo-400) 20%, transparent);
+    --color-indigo-300: color-mix(in srgb, var(--color-indigo-400) 50%, transparent);
+    --color-indigo-600: color-mix(in srgb, var(--color-indigo-400) 65%, white);
+    --color-indigo-700: color-mix(in srgb, var(--color-indigo-400) 60%, white);
+
+    /* Colores de las familias profesionales en el calendario (StayCalendarComponent::FAMILY_COLORS) y etiquetas sueltas. */
+    --color-sky-100: color-mix(in srgb, var(--color-sky-400) 20%, transparent);
+    --color-sky-700: color-mix(in srgb, var(--color-sky-400) 65%, white);
+    --color-rose-100: color-mix(in srgb, var(--color-rose-400) 20%, transparent);
+    --color-rose-700: color-mix(in srgb, var(--color-rose-400) 60%, white);
+    --color-teal-100: color-mix(in srgb, var(--color-teal-400) 20%, transparent);
+    --color-teal-700: color-mix(in srgb, var(--color-teal-400) 65%, white);
+    --color-orange-100: color-mix(in srgb, var(--color-orange-400) 20%, transparent);
+    --color-orange-700: color-mix(in srgb, var(--color-orange-400) 60%, white);
+    --color-violet-100: color-mix(in srgb, var(--color-violet-400) 20%, transparent);
+    --color-violet-700: color-mix(in srgb, var(--color-violet-400) 60%, white);
+}
+
+/* Los tonos originales: la barra lateral y los fondos de marca, los botones y las insignias de color con texto blanco, y lo que imita el
+   papel de un informe. */
+:root[data-theme-applied="dark"] :is(
+    aside, [class~="from-plum-950"], .report-layout, .report-layout-page,
+    .bg-plum-400, .bg-plum-500, .bg-plum-600, .bg-plum-700, .bg-plum-800, .bg-plum-900,
+    .bg-red-600, .bg-amber-600, .bg-green-700, .bg-blue-700, .bg-gray-600, .bg-gray-900, .bg-slate-600,
+    .has-\[\:checked\]\:bg-plum-600:has(:checked)
+),
+:root[data-theme-applied="dark"] .group:hover :is(.group-hover\:bg-plum-600, .group-hover\:bg-slate-600) {
+    --color-gray-600: #4b5563;
+    --color-gray-900: #111827;
+    --color-slate-600: #475569;
+    --color-red-600: #dc2626;
+    --color-red-700: #b91c1c;
+    --color-red-300: #fca5a5;
+    --color-amber-200: #fde68a;
+    --color-amber-300: #fcd34d;
+    --color-amber-600: #b45309;
+    --color-amber-700: #92400e;
+    --color-green-700: #15803d;
+    --color-blue-700: #1d4ed8;
+    --color-plum-50: #f6f3f9;
+    --color-plum-100: #ece6f4;
+    --color-plum-200: #d8cce8;
+    --color-plum-300: #bfadd8;
+    --color-plum-400: #a38dc5;
+    --color-plum-500: #876baf;
+    --color-plum-600: #7a6892;   /* algo más vivo que en el tema claro: el botón tiene que destacar sobre la tarjeta */
+    --color-plum-700: #6a5a80;
+    --color-plum-800: #453a54;
+    --color-plum-900: #362d42;
+    --color-plum-950: #1f192a;
+}
+
+/* `bg-white` y no --color-white, que es también el de `text-white`. Las capas translúcidas (bg-white/10) van sobre fondos de marca. */
+@layer utilities {
+    :where(:root[data-theme-applied="dark"]) :is(.bg-white, .focus\:bg-white:focus) { background-color: var(--surface); }
+    @media (hover: hover) {
+        :where(:root[data-theme-applied="dark"]) .hover\:bg-white:hover { background-color: var(--surface); }
+    }
+}

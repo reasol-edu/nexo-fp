@@ -5,10 +5,10 @@
 {% block stylesheets %}{{ parent() }}
 <style>
 /* Estado de cada tarjeta de estudiante gestionado por JS via data-attrs */
-.js-student-card                                { border-color: #e5e7eb; background: white; cursor: pointer; }
-.js-student-card:not([data-locked]):not([data-enrolled]):hover { border-color: var(--color-plum-200); background: color-mix(in srgb, var(--color-plum-50) 40%, white); }
+.js-student-card                                { border-color: var(--color-gray-200); background: var(--surface); cursor: pointer; }
+.js-student-card:not([data-locked]):not([data-enrolled]):hover { border-color: var(--color-plum-200); background: color-mix(in srgb, var(--color-plum-50) 40%, var(--surface)); }
 .js-student-card[data-enrolled]:not([data-locked]) { border-color: var(--color-plum-300); background: var(--color-plum-50); }
-.js-student-card[data-locked]                   { opacity: .7; cursor: not-allowed; border-color: #e5e7eb; background: #f9fafb; }
+.js-student-card[data-locked]                   { opacity: .7; cursor: not-allowed; border-color: var(--color-gray-200); background: var(--color-gray-50); }
 </style>
 {% endblock %}
 

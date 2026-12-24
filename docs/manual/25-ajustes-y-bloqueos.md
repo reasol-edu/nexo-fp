@@ -25,6 +25,7 @@ restablecerse al valor por defecto.
 
 | Clave | Tipo | Ámbito | Descripción |
 |-------|------|--------|-------------|
+| `display.theme` | Opciones | Global, personal | Tema claro, oscuro o según el dispositivo (por defecto). El valor global se aplica a quien no haya elegido y a las pantallas de acceso |
 | `page.size` | Entero (5–100) | Personal | Elementos por página en los listados |
 | `email.notifications` | Booleano | Global, centro, personal | Interruptor maestro de notificaciones |
 | `email.notification.tutor_assigned` | Booleano | Global, centro, personal | Aviso al asignar una tutoría |

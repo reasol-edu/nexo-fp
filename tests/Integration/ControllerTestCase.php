@@ -92,6 +92,13 @@ abstract class ControllerTestCase extends WebTestCase
                 ->setMaxValue($max);
             $this->em->persist($def);
         }
+        $this->em->persist((new SettingDefinition())
+            ->setKey('display.theme')
+            ->setType(SettingType::Choice)
+            ->setChoices(['system', 'light', 'dark'])
+            ->setDefaultValue('system')
+            ->setGlobalScope(true)
+            ->setTeacherScope(true));
 
         $this->em->flush();
     }
