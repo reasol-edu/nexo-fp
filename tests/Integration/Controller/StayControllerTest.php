@@ -966,6 +966,40 @@ class StayControllerTest extends ControllerTestCase
         self::assertSame('Observaciones nuevas', $updated->getDetails());
     }
 
+    public function testEditPositionInTheSidePanelHasNoMenusAndSaysWhenItIsSaved(): void
+    {
+        [$admin, $centre, $year, $family, $programme] = $this->makeFullContext();
+        $stay       = $this->makeStay('Estancia DAW 2025', $year, $programme);
+        $company    = $this->makeCompany($centre);
+        $workcenter = $this->makeWorkcenter($company);
+        $position   = $this->makePosition($stay, $workcenter);
+        $this->persist($admin, $centre, $year, $family, $programme, $stay, $company, $workcenter, $position);
+        $centre->setActiveAcademicYear($year);
+        $this->flush();
+        $this->loginAs($admin, $centre);
+
+        $url     = '/estancias/' . $stay->getId()->toRfc4122() . '/puesto/' . $position->getId()->toRfc4122() . '/editar?panel=1';
+        $crawler = $this->client->request('GET', $url);
+        self::assertSelectorExists('[data-panel="content"] [data-panel-close]');
+        self::assertSelectorNotExists('aside, header');
+
+        $fields = [
+            '_token'             => $crawler->filter('[name="_token"]')->first()->attr('value'),
+            'workcenter_id'      => $workcenter->getId()->toRfc4122(),
+            'programme_year_ids' => [],
+            'details'            => 'Desde el panel',
+            'state'              => 'DRAFT',
+        ];
+        $this->client->request('POST', $url, $fields);
+        self::assertSelectorExists('[data-panel="content"] [role="alert"]', 'los errores se corrigen en el propio panel');
+
+        $this->client->request('POST', $url, ['programme_year_ids' => [$programme->getProgrammeYears()->first()->getId()->toRfc4122()]] + $fields);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-panel="saved"]', 'actualizado correctamente');
+        $this->client->request('GET', '/estancias');
+        self::assertSelectorTextNotContains('main', 'actualizado correctamente', 'el aviso no se queda para la página siguiente');
+    }
+
     public function testEditPositionPostWithInvalidCsrfIsDenied(): void
     {
         [$admin, $centre, $year, $family, $programme] = $this->makeFullContext();
@@ -1115,7 +1149,7 @@ class StayControllerTest extends ControllerTestCase
         $cookie = $this->client->getResponse()->headers->getCookies();
         $names  = array_map(static fn ($c) => $c->getName(), $cookie);
         self::assertContains('mercureAuthorization', $names);
-        self::assertStringContainsString('data-controller="mercure-sync"', $this->getStreamedContent());
+        self::assertStringContainsString('data-controller="mercure-sync ', $this->getStreamedContent());
     }
 
     public function testEditPositionStateNonDraftRequiresTutors(): void

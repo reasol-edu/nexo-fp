@@ -1,0 +1,10 @@
+{% extends 'base.html.twig' %}
+
+{# Una página dentro del panel lateral de otra (position_panel_controller.js): solo el contenido, sin menús. `data-panel` le dice a la
+   página de fuera qué ha cargado: «content» es algo que el panel muestra; «saved», que ya se puede cerrar. Una página sin él
+   (el inicio de sesión, un error) no está pensada para verse aquí, y se abre a pantalla completa. #}
+{% block body %}
+<main data-panel="content">
+    {% block content %}{% endblock %}
+</main>
+{% endblock %}

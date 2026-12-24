@@ -17,13 +17,28 @@
             </form>
         </div>
     {% endif %}
-    {% if mercure_public_url is not empty %}
-        <div data-controller="mercure-sync"
-             data-mercure-sync-url-value="{{ mercure_public_url }}"
-             data-mercure-sync-topic-value="{{ mercure_topic }}">
-            {{ component('StayDetailComponent', { stayId: stay.id.toRfc4122 }) }}
-        </div>
-    {% else %}
+    {# Sin servidor Mercure la dirección va vacía y solo se actualiza tras guardar en el panel. #}
+    <div data-controller="mercure-sync position-panel"
+         data-action="position-panel:saved->mercure-sync#scheduleRefresh"
+         data-mercure-sync-url-value="{{ mercure_public_url }}"
+         data-mercure-sync-topic-value="{{ mercure_topic }}">
         {{ component('StayDetailComponent', { stayId: stay.id.toRfc4122 }) }}
-    {% endif %}
+
+        <p class="sr-only" role="status" data-position-panel-target="status"></p>
+        <dialog data-position-panel-target="dialog"
+                data-action="cancel->position-panel#close close->position-panel#closed click->position-panel#backdrop"
+                aria-label="{{ 'stays.position.edit.title'|trans({}, 'stays') }}"
+                class="side-panel">
+            <div class="flex h-full flex-col">
+                <div class="flex shrink-0 justify-end border-b border-gray-200 px-3 py-1.5">
+                    <button type="button" data-action="position-panel#close" aria-label="{{ 'ui.close'|trans }}"
+                            class="rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700">
+                        {{ ux_icon('heroicons:x-mark', {class: 'h-5 w-5'}) }}
+                    </button>
+                </div>
+                <iframe data-position-panel-target="frame" data-action="load->position-panel#loaded"
+                        title="{{ 'stays.position.edit.title'|trans({}, 'stays') }}" class="w-full flex-1"></iframe>
+            </div>
+        </dialog>
+    </div>
 {% endblock %}

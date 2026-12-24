@@ -1261,6 +1261,11 @@ class StayController extends AbstractController
                     $this->notifier->notifyTutorAssigned($position);
                 }
 
+                if ($request->query->getBoolean('panel')) {
+                    // La página de la estancia, debajo, se entera y cierra el panel (position_panel_controller.js).
+                    return $this->render('layouts/panel_saved.html.twig', ['message' => $this->t('stays.flash.position_updated')]);
+                }
+
                 $this->addFlash('success', $this->t('stays.flash.position_updated'));
 
                 return $this->redirectToRoute('app_stays_show', ['id' => $id]);

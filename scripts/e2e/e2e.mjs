@@ -626,6 +626,68 @@ const TESTS = [
     },
   },
   {
+    name: 'editar un puesto en el panel lateral: avisa si hay cambios sin guardar, guarda y actualiza la estancia',
+    run: async (page) => {
+      const url = `${BASE}${await openStay(page, DAW_STAY)}`;
+      const dialog = page.locator('dialog.side-panel');
+      const frame = page.frameLocator('dialog.side-panel iframe');
+      const isOpen = () => dialog.evaluate((d) => d.open);
+      const closed = () => page.waitForFunction(() => !document.querySelector('dialog.side-panel').open);
+      const link = page.locator('a[data-action="position-panel#open"]:visible').first();
+      const open = async () => {
+        await link.click();
+        await frame.locator('#details').waitFor();
+        await page.waitForFunction(() => !document.querySelector('dialog.side-panel').classList.contains('is-loading'));
+      };
+      let answer = true;
+      let asked = 0;
+      const onDialog = (d) => { asked += 1; (answer ? d.accept() : d.dismiss()).catch(() => {}); };
+      page.on('dialog', onDialog);
+      try {
+        await open();
+        assert((await frame.locator('aside').count()) === 0, 'el panel lleva los menús de la aplicación');
+        if (process.env.SHOTS) { await page.waitForTimeout(400); await page.screenshot({ path: `${process.env.SHOTS}/panel.png` }); }
+        await frame.locator('#details').click();
+        await page.keyboard.press('Escape');
+        await closed();
+        assert(asked === 0, 'pregunta al cerrar aunque no haya cambios');
+
+        await open();
+        await frame.locator('#details').click();
+        await page.keyboard.type('Nota del panel');
+        answer = false;
+        await dialog.locator('button[aria-label="Cerrar"]').click();
+        await page.waitForTimeout(400);
+        assert(asked === 1 && (await isOpen()), `con cambios sin guardar se cierra sin preguntar (${asked} avisos)`);
+        assert((await frame.locator('#details').inputValue()).includes('Nota del panel'), 'se pierde lo escrito al seguir editando');
+
+        // Lo que hacen los demás redibuja la estancia: no debe tocar el panel.
+        const redrawn = () => page.waitForResponse((r) => r.url().includes('/_components/StayDetailComponent') && r.ok());
+        await Promise.all([redrawn(), page.evaluate(() => document.querySelector('[data-controller~="position-panel"]').dispatchEvent(new CustomEvent('position-panel:saved')))]);
+        await page.waitForTimeout(300);
+        assert((await isOpen()) && (await frame.locator('#details').inputValue()).includes('Nota del panel'), 'una actualización de la estancia afecta al panel');
+
+        await Promise.all([redrawn(), frame.locator('button[type="submit"]').click()]);
+        await closed();
+        assert(asked === 1, 'pregunta al guardar');
+        assert(page.url() === url, `se sale de la estancia: ${page.url()}`);
+        assert((await page.locator('[data-position-panel-target="status"]').textContent()).includes('actualizado'), 'no se anuncia que se ha guardado');
+        await open();
+        assert((await frame.locator('#details').inputValue()).includes('Nota del panel'), 'no se ha guardado');
+        await frame.locator('[data-panel-close]').click();
+        await closed();
+
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto(url, { waitUntil: 'networkidle' });
+        const href = await page.locator('a[data-action="position-panel#open"]').first().getAttribute('href');
+        await Promise.all([page.waitForURL(`${BASE}${href}`), page.locator('a[data-action="position-panel#open"]:visible').first().click()]);
+      } finally {
+        page.off('dialog', onDialog);
+        await page.setViewportSize({ width: 1440, height: 900 });
+      }
+    },
+  },
+  {
     name: 'encabezado y pie de los informes: se editan con vista previa, solo se guardan si cambian y se restauran',
     run: async (page) => {
       const footer = '#setting-reports_footer';

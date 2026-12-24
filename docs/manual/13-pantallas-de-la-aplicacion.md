@@ -158,9 +158,13 @@ pantalla muestra siempre lo que su rol permite ver. Las filas que cambian por la
 se ha modificado. Si tu pantalla no se actualiza sola, basta con recargarla; consulta
 [Problemas de uso](16-problemas-de-uso.md#la-pantalla-de-estancia-no-se-actualiza-sola).
 
-Al editar un puesto desde el formulario a página completa, si otra persona lo ha modificado mientras
-tanto, la aplicación **avisa del conflicto** y pide revisar los datos actualizados antes de volver a
-guardar, en lugar de sobrescribir el cambio de la otra persona.
+El lápiz de cada puesto abre su formulario en un **panel lateral**, sin salir de la estancia. La lista de
+debajo sigue actualizándose con los cambios de las demás personas, y lo que estés escribiendo no se toca. Si
+cierras el panel con cambios sin guardar, la aplicación pregunta antes. En pantallas pequeñas, o si abres el
+enlace en otra pestaña, el formulario ocupa la página completa.
+
+Si otra persona ha modificado el mismo puesto mientras lo editas, la aplicación **avisa del
+conflicto** y pide revisar los datos actualizados antes de volver a guardar, en lugar de sobrescribir el cambio de la otra persona.
 
 ## Calendario
 

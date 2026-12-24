@@ -197,7 +197,7 @@
                     {{ ux_icon('heroicons:user-minus', {class: 'h-4 w-4'}) }}
                 </button>
             {% endif %}
-            <a href="{{ path('app_stays_edit_position', {id: stay.id.toRfc4122, positionId: position.id.toRfc4122}) }}"
+            <a href="{{ path('app_stays_edit_position', {id: stay.id.toRfc4122, positionId: position.id.toRfc4122}) }}" data-action="position-panel#open"
                class="inline-flex items-center rounded-lg border border-gray-200 p-1.5
                       text-gray-400 hover:border-gray-300 hover:text-gray-600 hover:bg-gray-50 transition-colors"
                title="{{ 'stays.position.edit.title'|trans({}, 'stays') }}" aria-label="{{ 'stays.position.edit.title'|trans({}, 'stays') }}">

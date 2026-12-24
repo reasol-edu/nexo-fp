@@ -436,6 +436,16 @@ summary:focus-visible {
     .rich-select, .rich-color { height: 2.5rem; }
 }
 
+/* Panel lateral (position_panel_controller.js) */
+.side-panel { width: min(46rem, 100vw); height: 100dvh; max-height: none; margin: 0 0 0 auto; border: 0; background: #fff; box-shadow: -8px 0 24px rgb(0 0 0 / 0.15); }
+.side-panel::backdrop { background: rgb(0 0 0 / 0.4); }
+.side-panel iframe { transition: opacity 0.15s; }
+.side-panel.is-loading iframe { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+    .side-panel[open] { animation: side-panel-in 0.2s ease-out; }
+}
+@keyframes side-panel-in { from { transform: translateX(2rem); opacity: 0; } }
+
 /* Asignación de puesto: opción con empresa / centro / observaciones */
 .ts-pos-option                  { padding: 0.125rem 0; line-height: 1.35; }
 .ts-pos-option .ts-pos-company  { font-size: 0.8125rem; font-weight: 500; color: #111827; }
