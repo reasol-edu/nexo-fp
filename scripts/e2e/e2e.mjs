@@ -2,7 +2,7 @@
 // con axe-core. Se lanza con scripts/e2e/run.sh, que reutiliza el entorno aislado de las capturas
 // (SQLite temporal + fixtures + servidor) y exporta BASE y PW_DIR.
 //
-//   node scripts/e2e/e2e.mjs [--only=<texto>]
+//   node scripts/e2e/e2e.mjs [--only=<texto>] [--shard=<n>/<total>]
 //
 // Cada prueba es una entrada de TESTS con su nombre y una función que recibe `page`. Una prueba falla si
 // lanza una excepción. La auditoría de accesibilidad (grupo «a11y») falla con violaciones graves o críticas
@@ -10,6 +10,7 @@
 import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { createHmac } from 'node:crypto';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:8124';
 const PW_DIR = process.env.PW_DIR;
@@ -22,6 +23,8 @@ const AXE = PW_DIR ? readFileSync(join(PW_DIR, 'node_modules/axe-core/axe.min.js
 const CENTRE = 'Ada Lovelace';
 const DAW_STAY = 'FFEOE DAW (en curso)';
 const only = (process.argv.find((a) => a.startsWith('--only=')) ?? '').slice(7);
+// --shard=2/3: solo la segunda de cada tres comprobaciones, para repartirlas entre varias copias del proyecto (cada una con su PORT).
+const [shard, shards] = ((process.argv.find((a) => a.startsWith('--shard=')) ?? '').slice(8) || '1/1').split('/').map(Number);
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -65,6 +68,25 @@ async function submitWith(page, button) {
     button.click(),
   ]);
   assert(response.status() < 400, `el servidor responde ${response.status()} a ${response.url()}`);
+}
+
+/** Escribe el usuario y la contraseña de `admin` en la pantalla de inicio de sesión. */
+async function signIn(page) {
+  await page.goto(`${BASE}/login`, { waitUntil: 'networkidle' });
+  await page.fill('input[name="_username"]', 'admin');
+  await page.fill('input[name="_password"]', 'admin');
+  await page.click('button[type="submit"]');
+  await page.waitForLoadState('networkidle');
+}
+
+/** El código de seis cifras (RFC 6238) que mostraría ahora el móvil. */
+function totp(secret) {
+  const bits = [...secret].map((c) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5, '0')).join('');
+  const key = Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  const mac = createHmac('sha1', key).update(counter).digest();
+  return String((mac.readUInt32BE(mac[19] & 15) & 0x7fffffff) % 1e6).padStart(6, '0');
 }
 
 // ── Pruebas ─────────────────────────────────────────────────────────────────
@@ -604,6 +626,45 @@ const TESTS = [
     },
   },
   {
+    name: 'verificación en dos pasos: se activa, se pide al entrar y se desactiva',
+    run: async (page) => {
+      const setting = async (value) => {
+        await page.goto(`${BASE}/admin/ajustes`, { waitUntil: 'networkidle' });
+        await Promise.all([
+          page.waitForResponse((r) => r.request().method() === 'POST' && r.ok()),
+          page.selectOption('select[data-setting-key="security.two_factor"]', value),
+        ]);
+      };
+      const path = '/perfil/verificacion-en-dos-pasos';
+      await setting('true');
+      await auditA11y(page, 'dos-pasos', path);
+      const secret = (await page.innerText('[data-testid="two-factor-secret"]')).replace(/\s/g, '');
+      await page.fill('#enable-code', totp(secret));
+      await page.fill('#enable-password', 'admin');
+      await submitWith(page, page.locator('[data-testid="two-factor-enable"]'));
+      const recovery = await page.locator('[data-testid="two-factor-codes"] li').first().innerText();
+
+      const other = await browser.newContext();
+      try {
+        await watchCsp(other);
+        const login = await other.newPage();
+        await signIn(login);
+        assert(login.url().endsWith('/2fa'), `tras la contraseña no se pide el código: ${login.url()}`);
+        await auditA11y(login, 'dos-pasos-acceso', '/2fa');
+        await login.fill('#_auth_code', totp(secret));
+        await submitWith(login, login.locator('[data-testid="two-factor-form"] button'));
+        assert(!login.url().includes('/2fa'), 'el código correcto no deja entrar');
+      } finally {
+        await other.close();
+      }
+
+      await page.fill('#disable-code', recovery);
+      await submitWith(page, page.locator('[data-testid="two-factor-disable"]'));
+      assert(await visible(page, '[data-testid="two-factor-setup"]'), 'no se ha desactivado');
+      await setting('__default__');
+    },
+  },
+  {
     name: '«Acceder como» y volver: formularios con token',
     run: async (page) => {
       await page.goto(`${BASE}/admin/docentes`, { waitUntil: 'networkidle' });
@@ -698,26 +759,27 @@ const jsErrors = [];
 page.on('pageerror', (e) => jsErrors.push(e.message));
 // Lo que bloquearía la Content-Security-Policy en observación (la barra de depuración de Symfony no cuenta).
 const cspViolations = new Set();
-await ctx.exposeFunction('reportCspViolation', (v) => cspViolations.add(v));
-await ctx.addInitScript(() => document.addEventListener('securitypolicyviolation', (e) => {
-  if (!`${e.blockedURI} ${e.sourceFile}`.includes('_wdt') && !`${e.blockedURI} ${e.sourceFile}`.includes('_profiler')) {
-    window.reportCspViolation(`${e.effectiveDirective} ${e.blockedURI} en ${location.pathname.replace(/[0-9a-f-]{36}/g, '…')} (${e.sourceFile}:${e.lineNumber})`);
-  }
-}));
+async function watchCsp(context) {
+  await context.exposeFunction('reportCspViolation', (v) => cspViolations.add(v));
+  await context.addInitScript(() => document.addEventListener('securitypolicyviolation', (e) => {
+    if (!`${e.blockedURI} ${e.sourceFile}`.includes('_wdt') && !`${e.blockedURI} ${e.sourceFile}`.includes('_profiler')) {
+      window.reportCspViolation(`${e.effectiveDirective} ${e.blockedURI} en ${location.pathname.replace(/[0-9a-f-]{36}/g, '…')} (${e.sourceFile}:${e.lineNumber})`);
+    }
+  }));
+}
+await watchCsp(ctx);
 
-await page.goto(`${BASE}/login`, { waitUntil: 'networkidle' });
-await page.fill('input[name="_username"]', 'admin');
-await page.fill('input[name="_password"]', 'admin');
-await page.click('button[type="submit"]');
-await page.waitForLoadState('networkidle');
+await signIn(page);
 if (page.url().includes('/centro')) {
   await page.locator(`button:has-text("${CENTRE}")`).first().click();
   await page.waitForLoadState('networkidle');
 }
 
 const failures = [];
+let position = 0;
 async function check(label, fn) {
   if (only && !label.includes(only)) return;
+  if (position++ % shards !== shard - 1) return;
   try {
     await fn();
     console.log('✅', label);
@@ -759,7 +821,7 @@ if (cspViolations.size === 0) {
 }
 
 // Usabilidad móvil (solo informa, no falla): objetivos táctiles pequeños y campos que provocan zoom en iOS.
-if (!only || 'ux móvil'.includes(only) || only === 'ux') {
+if (shard === 1 && (!only || 'ux móvil'.includes(only) || only === 'ux')) {
   for (const [name, target] of A11Y_PAGES) {
     if (typeof target === 'function') await target(page); else await page.goto(`${BASE}${target}`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(800);

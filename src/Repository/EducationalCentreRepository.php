@@ -48,6 +48,18 @@ class EducationalCentreRepository extends ServiceEntityRepository
             ->getOneOrNullResult();
     }
 
+    /** ¿Administra (equipo directivo) algún centro? */
+    public function isAdminOfAny(Teacher $teacher): bool
+    {
+        return (int) $this->createQueryBuilder('ec')
+            ->select('COUNT(ec.id)')
+            ->join('ec.admins', 'a')
+            ->where('a.id = :teacher')
+            ->setParameter('teacher', $teacher->getId(), 'uuid')
+            ->getQuery()
+            ->getSingleScalarResult() > 0;
+    }
+
     public function countAll(): int
     {
         return (int) $this->createQueryBuilder('ec')

@@ -5,6 +5,7 @@ namespace App\Controller\Admin;
 use App\Entity\PersonName;
 use App\Entity\Teacher;
 use App\Repository\TeacherRepository;
+use App\Service\ActivityLogService;
 use App\Service\TeacherFormValidator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -25,6 +26,7 @@ class TeacherController extends AbstractController
         private readonly UserPasswordHasherInterface $hasher,
         private readonly TranslatorInterface $translator,
         private readonly TeacherFormValidator $validator,
+        private readonly ActivityLogService $activityLog,
     ) {}
 
     #[Route('', name: 'app_admin_teachers_index')]
@@ -184,6 +186,27 @@ class TeacherController extends AbstractController
             'flags'           => $flags,
             'is_current_user' => $isCurrentUser,
         ]);
+    }
+
+    /** Para quien ha perdido el móvil y los códigos de recuperación: vuelve a entrar solo con su contraseña. */
+    #[Route('/{id}/restablecer-verificacion', name: 'app_admin_teachers_reset_two_factor', methods: ['POST'])]
+    public function resetTwoFactor(string $id, Request $request): Response
+    {
+        if (!$this->isCsrfTokenValid('reset_two_factor_' . $id, $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $teacher = $this->teachers->findById($id);
+        if ($teacher === null) {
+            throw $this->createNotFoundException();
+        }
+
+        $teacher->disableTotp();
+        $this->em->flush();
+        $this->activityLog->log('two_factor.reset', ['entityId' => $id, 'username' => $teacher->getUsername()]);
+        $this->addFlash('success', $this->t('teacher.two_factor.flash_reset'));
+
+        return $this->redirectToRoute('app_admin_teachers_edit', ['id' => $id]);
     }
 
     #[Route('/{id}/eliminar', name: 'app_admin_teachers_delete', methods: ['POST'])]

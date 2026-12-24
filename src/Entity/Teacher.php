@@ -5,13 +5,17 @@ use App\Repository\TeacherRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Scheb\TwoFactorBundle\Model\BackupCodeInterface;
+use Scheb\TwoFactorBundle\Model\Totp\TotpConfiguration;
+use Scheb\TwoFactorBundle\Model\Totp\TotpConfigurationInterface;
+use Scheb\TwoFactorBundle\Model\Totp\TwoFactorInterface;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: TeacherRepository::class)]
-class Teacher implements UserInterface, PasswordAuthenticatedUserInterface
+class Teacher implements UserInterface, PasswordAuthenticatedUserInterface, TwoFactorInterface, BackupCodeInterface
 {
     #[ORM\Id]
     #[ORM\GeneratedValue(strategy: 'CUSTOM')]
@@ -36,6 +40,21 @@ class Teacher implements UserInterface, PasswordAuthenticatedUserInterface
     /** Debe cambiar la contraseña antes de seguir usando la aplicación. */
     #[ORM\Column(options: ['default' => false])]
     private bool $forcePasswordChange = false;
+
+    /** Secreto (base32) de la verificación en dos pasos; null si no la tiene activada. Ver App\Security\TwoFactor. */
+    #[ORM\Column(length: 128, nullable: true)]
+    private ?string $totpSecret = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $totpEnabledAt = null;
+
+    /**
+     * Hash de cada código de recuperación sin usar. JSONB en PostgreSQL: con JSON, un SELECT DISTINCT de docentes falla.
+     *
+     * @var list<string>|null
+     */
+    #[ORM\Column(type: 'json', nullable: true, options: ['jsonb' => true])]
+    private ?array $backupCodes = null;
 
     #[ORM\Column]
     private bool $external = false;
@@ -151,6 +170,72 @@ class Teacher implements UserInterface, PasswordAuthenticatedUserInterface
         $this->forcePasswordChange = $forcePasswordChange;
 
         return $this;
+    }
+
+    public function isTotpAuthenticationEnabled(): bool
+    {
+        return $this->totpSecret !== null;
+    }
+
+    public function getTotpAuthenticationUsername(): string
+    {
+        return $this->username;
+    }
+
+    public function getTotpAuthenticationConfiguration(): ?TotpConfigurationInterface
+    {
+        return $this->totpSecret === null ? null : new TotpConfiguration($this->totpSecret, TotpConfiguration::ALGORITHM_SHA1, 30, 6);
+    }
+
+    public function getTotpEnabledAt(): ?\DateTimeImmutable
+    {
+        return $this->totpEnabledAt;
+    }
+
+    public function enableTotp(string $secret, \DateTimeImmutable $at): static
+    {
+        $this->totpSecret    = $secret;
+        $this->totpEnabledAt = $at;
+
+        return $this;
+    }
+
+    public function disableTotp(): static
+    {
+        $this->totpSecret    = null;
+        $this->totpEnabledAt = null;
+        $this->backupCodes   = null;
+
+        return $this;
+    }
+
+    /** @param list<string> $codes en claro; se guarda su hash */
+    public function setBackupCodes(array $codes): static
+    {
+        $this->backupCodes = array_map(self::hashBackupCode(...), $codes);
+
+        return $this;
+    }
+
+    public function countBackupCodes(): int
+    {
+        return \count($this->backupCodes ?? []);
+    }
+
+    public function isBackupCode(string $code): bool
+    {
+        return \in_array(self::hashBackupCode($code), $this->backupCodes ?? [], true);
+    }
+
+    public function invalidateBackupCode(string $code): void
+    {
+        $this->backupCodes = array_values(array_diff($this->backupCodes ?? [], [self::hashBackupCode($code)]));
+    }
+
+    /** Vale igual escrito con o sin guion y en mayúsculas o minúsculas. */
+    private static function hashBackupCode(string $code): string
+    {
+        return hash('sha256', strtoupper(str_replace(['-', ' '], '', $code)));
     }
 
     public function eraseCredentials(): void {}

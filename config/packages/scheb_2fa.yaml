@@ -1,0 +1,20 @@
+# Verificación en dos pasos, OPCIONAL y desactivada por defecto (ver App\Security\TwoFactor\TwoFactorPolicy).
+# https://symfony.com/bundles/SchebTwoFactorBundle/current/configuration.html
+scheb_two_factor:
+    # El código se pide después de la contraseña, la compruebe la aplicación o Séneca. No al «Acceder como»: quien lo usa
+    # ya pasó su propia verificación.
+    security_tokens:
+        - Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken
+        - Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken
+    two_factor_condition: App\Security\TwoFactor\TwoFactorPolicy
+    # Un código ya usado no vale otra vez mientras siga dentro de su ventana.
+    code_reuse_cache: cache.app
+    code_reuse_cache_duration: 120
+    totp:
+        enabled: true
+        issuer: '%app.name%'
+        # Desfase admitido del reloj del móvil, en segundos. El mismo que TwoFactorEnrolment::LEEWAY.
+        leeway: 20
+        template: security/two_factor.html.twig
+    backup_codes:
+        enabled: true

@@ -1,0 +1,112 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block title %}{{ 'two_factor.title'|trans({}, 'messages') }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+{% set card = 'rounded-2xl border border-gray-200 bg-white shadow-xs' %}
+{% set input = 'rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:border-plum-500 focus:bg-white focus:outline-none focus:ring-3 focus:ring-plum-500/20' %}
+{% set code_input = input ~ ' w-40 text-center font-mono tracking-widest' %}
+{% set label = 'mb-1 block text-xs font-medium text-gray-600' %}
+{% set secondary = 'rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors' %}
+<div class="px-6 py-8 max-w-2xl mx-auto space-y-6">
+
+    <div>
+        <div class="flex items-center gap-2 text-sm text-gray-500 mb-1">
+            <a href="{{ path('app_profile') }}" class="hover:text-plum-600 transition-colors">{{ 'profile.title'|trans({}, 'messages') }}</a>
+            {{ ux_icon('heroicons:chevron-right', {class: 'h-4 w-4'}) }}
+        </div>
+        <h1 class="text-2xl font-bold text-gray-900">{{ 'two_factor.title'|trans({}, 'messages') }}</h1>
+        <p class="mt-1 text-sm text-gray-500">{{ 'two_factor.help'|trans({}, 'messages') }}</p>
+    </div>
+
+    {% if error %}
+        <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert" data-testid="two-factor-error">{{ error|trans({}, 'messages') }}</div>
+    {% endif %}
+
+    {% if required and not teacher.totpAuthenticationEnabled %}
+        <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800" data-testid="two-factor-required">{{ 'two_factor.required'|trans({}, 'messages') }}</div>
+    {% endif %}
+
+    {% if codes %}
+        <div class="{{ card }} px-6 py-5" data-testid="two-factor-codes">
+            <h2 class="text-base font-semibold text-gray-900">{{ 'two_factor.codes.title'|trans({}, 'messages') }}</h2>
+            <p class="mt-1 text-sm text-gray-600">{{ 'two_factor.codes.help'|trans({}, 'messages') }}</p>
+            <ul class="mt-4 grid grid-cols-2 gap-2 font-mono text-sm sm:grid-cols-5">
+                {% for code in codes %}<li class="rounded-lg bg-gray-50 px-2 py-2 text-center text-gray-900">{{ code }}</li>{% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    {% if not available %}
+        <div class="{{ card }} px-6 py-5 text-sm text-gray-600" data-testid="two-factor-unavailable">{{ 'two_factor.unavailable'|trans({}, 'messages') }}</div>
+    {% elseif teacher.totpAuthenticationEnabled %}
+        <div class="{{ card }} divide-y divide-gray-100" data-testid="two-factor-on">
+            <div class="flex items-center gap-3 px-6 py-5">
+                {{ ux_icon('heroicons:shield-check', {class: 'h-6 w-6 shrink-0 text-green-600'}) }}
+                <div>
+                    <p class="text-sm font-semibold text-gray-900">{{ 'two_factor.on'|trans({'%date%': teacher.totpEnabledAt|date('d/m/Y')}, 'messages') }}</p>
+                    <p class="text-sm text-gray-500">{{ 'two_factor.codes_left'|trans({'%count%': teacher.countBackupCodes}, 'messages') }}</p>
+                </div>
+            </div>
+            <form method="post" action="{{ path('app_profile_two_factor_codes') }}" class="flex flex-wrap items-end gap-3 px-6 py-5">
+                <input type="hidden" name="_token" value="{{ csrf_token('two_factor_codes') }}">
+                <div>
+                    <label for="codes-code" class="{{ label }}">{{ 'two_factor.current_code'|trans({}, 'messages') }}</label>
+                    <input id="codes-code" name="code" required autocomplete="one-time-code" maxlength="12" class="{{ code_input }}">
+                </div>
+                <button type="submit" class="{{ secondary }}">{{ 'two_factor.renew'|trans({}, 'messages') }}</button>
+            </form>
+            {% if not required %}
+                <form method="post" action="{{ path('app_profile_two_factor_disable') }}" class="flex flex-wrap items-end gap-3 px-6 py-5">
+                    <input type="hidden" name="_token" value="{{ csrf_token('two_factor_disable') }}">
+                    <div>
+                        <label for="disable-code" class="{{ label }}">{{ 'two_factor.current_code'|trans({}, 'messages') }}</label>
+                        <input id="disable-code" name="code" required autocomplete="one-time-code" maxlength="12" class="{{ code_input }}">
+                    </div>
+                    <button type="submit" data-testid="two-factor-disable"
+                            class="rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-medium text-red-700 hover:bg-red-50 transition-colors">
+                        {{ 'two_factor.disable'|trans({}, 'messages') }}
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    {% elseif setup %}
+        <div class="{{ card }} px-6 py-5" data-testid="two-factor-setup">
+            <ol class="list-decimal space-y-4 pl-5 text-sm text-gray-700">
+                <li>{{ 'two_factor.setup.step_app'|trans({}, 'messages') }}</li>
+                <li>
+                    {{ 'two_factor.setup.step_scan'|trans({}, 'messages') }}
+                    <div class="mt-3 flex flex-wrap items-center gap-5">
+                        {# Fondo blanco siempre: con otro, muchos móviles no leen el código. #}
+                        <div class="rounded-xl border border-gray-200 bg-[#fff] p-2 [&>svg]:h-48 [&>svg]:w-48" role="img"
+                             aria-label="{{ 'two_factor.setup.qr'|trans({}, 'messages') }}" data-testid="two-factor-qr">{{ setup.qr|raw }}</div>
+                        <div class="min-w-0">
+                            <p class="text-xs text-gray-500">{{ 'two_factor.setup.manual'|trans({}, 'messages') }}</p>
+                            <p class="mt-1 break-words font-mono text-sm text-gray-900" data-testid="two-factor-secret">{{ setup.secret }}</p>
+                        </div>
+                    </div>
+                </li>
+                <li>
+                    {{ 'two_factor.setup.step_code'|trans({}, 'messages') }}
+                    <form method="post" action="{{ path('app_profile_two_factor_enable') }}" class="mt-3 flex flex-wrap items-end gap-3">
+                        <input type="hidden" name="_token" value="{{ csrf_token('two_factor_enable') }}">
+                        <div>
+                            <label for="enable-code" class="{{ label }}">{{ 'two_factor.setup.code'|trans({}, 'messages') }}</label>
+                            <input id="enable-code" name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="7" class="{{ code_input }}">
+                        </div>
+                        <div>
+                            <label for="enable-password" class="{{ label }}">{{ 'two_factor.setup.password'|trans({}, 'messages') }}</label>
+                            <input id="enable-password" name="password" type="password" required autocomplete="current-password" class="{{ input }} w-56 max-w-full">
+                        </div>
+                        <button type="submit" data-testid="two-factor-enable"
+                                class="rounded-xl bg-plum-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-plum-700 transition-colors shadow-xs">
+                            {{ 'two_factor.enable'|trans({}, 'messages') }}
+                        </button>
+                    </form>
+                </li>
+            </ol>
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}

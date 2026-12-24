@@ -209,5 +209,18 @@
 
     </form>
 
+    {% if two_factor_available() and not is_granted('IS_IMPERSONATOR') %}
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white px-6 py-4 shadow-xs" data-testid="profile-two-factor">
+            <div class="min-w-0">
+                <h2 class="text-base font-semibold text-gray-900">{{ 'two_factor.title'|trans({}, 'messages') }}</h2>
+                <p class="mt-0.5 text-sm text-gray-500">{{ (teacher.totpAuthenticationEnabled ? 'two_factor.profile.on' : 'two_factor.profile.off')|trans({}, 'messages') }}</p>
+            </div>
+            <a href="{{ path('app_profile_two_factor') }}"
+               class="shrink-0 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">
+                {{ 'two_factor.profile.manage'|trans({}, 'messages') }}
+            </a>
+        </div>
+    {% endif %}
+
 </div>
 {% endblock %}

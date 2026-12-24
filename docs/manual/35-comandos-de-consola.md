@@ -55,6 +55,16 @@ php bin/console app:create-admin <nombre_de_usuario> [<contraseña>]
 
 El comando falla si el nombre de usuario ya está registrado. La contraseña se almacena siempre hasheada.
 
+## app:two-factor:reset
+
+Desactiva la [verificación en dos pasos](24-administracion-global.md#verificacion-en-dos-pasos) de una cuenta
+que ha perdido el móvil y los códigos de recuperación. Normalmente se hace desde la ficha del docente; el
+comando es para cuando no queda ningún otro administrador que pueda entrar.
+
+```bash
+php bin/console app:two-factor:reset <nombre_de_usuario>
+```
+
 ## app:backup
 
 Crea una copia de seguridad completa de la base de datos en un único fichero ZIP (ver

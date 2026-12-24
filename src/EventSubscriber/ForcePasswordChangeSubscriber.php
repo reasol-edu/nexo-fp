@@ -40,7 +40,9 @@ final class ForcePasswordChangeSubscriber implements EventSubscriberInterface
         }
 
         $user = $this->security->getUser();
-        if ($user instanceof Teacher && $user->mustChangePassword() && !$this->security->isGranted('IS_IMPERSONATOR')) {
+        // Sin ROLE_TEACHER falta aún el código de la verificación en dos pasos, que va primero.
+        if ($user instanceof Teacher && $user->mustChangePassword()
+            && $this->security->isGranted('ROLE_TEACHER') && !$this->security->isGranted('IS_IMPERSONATOR')) {
             $event->setResponse(new RedirectResponse($this->urlGenerator->generate(self::ROUTE)));
         }
     }

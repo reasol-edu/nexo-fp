@@ -27,7 +27,7 @@ use Twig\Environment;
 final class MaintenanceModeSubscriber implements EventSubscriberInterface
 {
     /** Rutas exactas que siguen abiertas: la entrada (y la salida) de los administradores. */
-    private const array OPEN_PATHS = ['/login', '/logout'];
+    private const array OPEN_PATHS = ['/login', '/logout', '/2fa', '/2fa_check'];
 
     /** Prefijos que siguen abiertos: lo que cargan las páginas y las herramientas de depuración. */
     private const array OPEN_PREFIXES = ['/assets/', '/static/', '/_wdt', '/_profiler'];

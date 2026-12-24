@@ -67,4 +67,10 @@ restore.error.schema_mismatch: 'La copia se hizo con el esquema «%backup%» y l
 restore.error.failed: 'La restauración ha fallado y se ha revertido: %reason%'
 restore.error.needs_force: 'En modo no interactivo, añade --force para confirmar que quieres reemplazar todos los datos.'
 
+two_factor_reset.description: 'Desactiva la verificación en dos pasos de una cuenta (móvil y códigos de recuperación perdidos)'
+two_factor_reset.argument.username: 'Nombre de usuario'
+two_factor_reset.error.not_found: 'No hay ningún docente con ese nombre de usuario.'
+two_factor_reset.not_enabled: 'Esa cuenta no tiene activada la verificación en dos pasos.'
+two_factor_reset.success: 'Verificación en dos pasos de «%username%» desactivada: entrará solo con su contraseña.'
+
 field.required: 'Este campo es obligatorio.'

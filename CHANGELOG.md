@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Verificación en dos pasos opcional: además de la contraseña, un código de una aplicación del móvil, con códigos de recuperación. Viene desactivada; la habilita Administración en los ajustes globales, donde también puede hacerla obligatoria para quienes administran la plataforma o un centro. El comando `app:two-factor:reset` la desactiva en una cuenta que ha perdido el móvil.
 - Las estancias se pueden ver en Google Calendar, Apple Calendar, Outlook o el móvil: en el calendario, «Verlo en mi calendario» genera una dirección personal que se puede anular. No incluye datos de estudiantes ni de empresas.
 - «Primeros pasos del curso» en Centro educativo: qué falta por preparar en el curso activo, con un enlace a cada tarea. Desaparece al completarla.
 - Icono de ayuda en la barra superior, que abre el apartado del manual de la pantalla en la que se está. La variable `APP_HELP_URL` permite usar una copia propia del manual.

@@ -39,6 +39,24 @@ inmediato**). Se pueden crear más desde esta sección o desde la línea de coma
 **suplantar la identidad** de cualquier usuario para solucionar problemas; cada inicio y fin de
 suplantación queda anotado en el registro de actividad.
 
+## Verificación en dos pasos
+
+Está desactivada por defecto y se controla con dos [ajustes globales](25-ajustes-y-bloqueos.md):
+
+- **Verificación en dos pasos** (`security.two_factor`): cada docente puede
+  [activarla en su perfil](11-acceso-a-la-plataforma.md#verificacion-en-dos-pasos). Si desactivas el ajuste
+  deja de pedirse el código a todo el mundo, pero cada cuenta conserva lo que tuviera configurado.
+- **Obligatoria para quienes administran** (`security.two_factor_admins`): los administradores globales y los
+  de cada centro que aún no la tengan solo pueden usar la aplicación después de activarla.
+
+Si alguien pierde el móvil y sus códigos de recuperación, abre su ficha en **Docentes** y pulsa
+**Restablecer**: entrará solo con su contraseña y podrá configurarla de nuevo. Comprueba antes que la petición
+es suya. Si quien la ha perdido es el único administrador, se hace en el servidor con
+[`app:two-factor:reset`](35-comandos-de-consola.md#apptwo-factorreset).
+
+Las activaciones, desactivaciones, restablecimientos y usos de un código de recuperación quedan en el
+registro de actividad.
+
 ## Copias de seguridad
 
 La tarjeta **Copias de seguridad** del panel de Administración (`/admin/sistema`) reúne todo lo

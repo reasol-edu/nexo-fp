@@ -30,9 +30,18 @@ security:
                 role: ROLE_ADMIN
                 path: app_switch_user
                 enable_csrf: true
+            # Segundo paso del acceso, opcional (App\Security\TwoFactor\TwoFactorPolicy). Hasta escribir el código la sesión no
+            # tiene ningún rol, así que access_control niega todo lo demás.
+            two_factor:
+                auth_form_path: 2fa_login
+                check_path: 2fa_login_check
+                default_target_path: app_dashboard
+                enable_csrf: true
 
     access_control:
         - { path: ^/login, roles: PUBLIC_ACCESS }
+        - { path: ^/logout$, roles: PUBLIC_ACCESS }
+        - { path: ^/2fa, roles: IS_AUTHENTICATED_2FA_IN_PROGRESS }
         - { path: ^/csp-report$, roles: PUBLIC_ACCESS }
         - { path: '^/calendario/suscripcion/[0-9a-f]{48}\.ics$', roles: PUBLIC_ACCESS }
         - { path: '^/contrasena/', roles: PUBLIC_ACCESS }

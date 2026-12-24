@@ -31,6 +31,7 @@ final class HelpLinks
         'app_companies'                             => ['13-pantallas-de-la-aplicacion', 'empresas'],
         'app_companies_import'                      => ['13-pantallas-de-la-aplicacion', 'exportar-e-importar-empresas-desde-excel'],
         'app_companies_history'                     => ['13-pantallas-de-la-aplicacion', 'historial-de-cambios'],
+        'app_profile_two_factor'                    => ['11-acceso-a-la-plataforma', 'verificacion-en-dos-pasos'],
         'app_profile'                               => ['15-ajustes-personales', ''],
         'app_educational_centre'                    => ['23-centro-y-cursos', 'centro-educativo'],
         'app_educational_centre_settings'           => ['25-ajustes-y-bloqueos', ''],

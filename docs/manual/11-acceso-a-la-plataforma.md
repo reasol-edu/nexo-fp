@@ -19,6 +19,27 @@ valida la contraseña**, según el **tipo de acceso** que la administración asi
 Si no sabes qué tipo de acceso tienes o no consigues entrar, pregunta a la persona que administra Nexo FP
 en tu centro.
 
+## Verificación en dos pasos
+
+Con ella activada, quien averigüe tu contraseña no puede entrar en tu cuenta: al iniciar sesión se pide
+además un código de seis cifras que genera una aplicación de tu móvil. Funciona con los dos tipos de acceso.
+Solo está disponible si la [administración](24-administracion-global.md#verificacion-en-dos-pasos) la ha
+habilitado, y puede ser obligatoria para quienes administran la plataforma o un centro.
+
+Para activarla:
+
+1. Instala en el móvil una aplicación de autenticación (Google Authenticator, Microsoft Authenticator,
+   FreeOTP, Aegis…).
+2. En **Mi perfil → Verificación en dos pasos → Gestionar**, escanea el código QR con la aplicación.
+3. Escribe el código que muestra y tu contraseña, y pulsa **Activar**.
+4. Guarda en un lugar seguro los **diez códigos de recuperación**: no se vuelven a mostrar. Cada uno sirve una
+   sola vez para entrar si no tienes el móvil.
+
+En la misma pantalla puedes generar códigos de recuperación nuevos o desactivarla, escribiendo antes un código
+actual. Tras cinco códigos incorrectos hay que esperar unos minutos.
+
+Si pierdes el móvil y los códigos, pide a quien administra la plataforma que restablezca tu verificación.
+
 ## Si cambias tu correo electrónico
 
 Tu dirección de correo se usa para los [avisos automáticos](14-avisos-por-correo.md) y para recuperar la

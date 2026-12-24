@@ -23,6 +23,10 @@ final class TenantContextSubscriber
         'app_select_centre_choose',
         'app_profile',
         'app_profile_settings',
+        'app_profile_two_factor',
+        'app_profile_two_factor_enable',
+        'app_profile_two_factor_codes',
+        'app_profile_two_factor_disable',
         'app_profile_verify_email',
     ];
 
@@ -51,7 +55,8 @@ final class TenantContextSubscriber
         }
 
         $user = $this->security->getUser();
-        if (!$user instanceof Teacher) {
+        // Sin ROLE_TEACHER falta aún el código de la verificación en dos pasos.
+        if (!$user instanceof Teacher || !$this->security->isGranted('ROLE_TEACHER')) {
             return;
         }
 

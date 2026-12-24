@@ -5,6 +5,11 @@ framework:
             policy: fixed_window
             limit: 5
             interval: '15 minutes'
+        # Códigos de la verificación en dos pasos, al entrar y en el perfil (por usuario)
+        two_factor:
+            policy: fixed_window
+            limit: 5
+            interval: '15 minutes'
         # Búsqueda global ⌘K (por usuario)
         search:
             policy: sliding_window

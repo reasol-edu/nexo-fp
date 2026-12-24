@@ -1,0 +1,58 @@
+{% extends 'base.html.twig' %}
+{% import 'security/_post_form.html.twig' as post_form %}
+
+{# Segundo paso del inicio de sesión (scheb/2fa-bundle): el código del móvil o uno de recuperación. #}
+{% block title %}{{ 'two_factor.title'|trans({}, 'security') }} · {{ app_name }}{% endblock %}
+
+{% block body %}
+<main class="flex min-h-screen items-center justify-center bg-gradient-to-br from-plum-950 via-plum-900 to-plum-800 p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white p-8 shadow-xl">
+
+        <div class="mb-6 flex items-center gap-3">
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-plum-100">
+                {{ ux_icon('heroicons:shield-check', {class: 'h-6 w-6 text-plum-600'}) }}
+            </div>
+            <h1 class="text-xl font-bold text-gray-900">{{ 'two_factor.title'|trans({}, 'security') }}</h1>
+        </div>
+
+        <p id="two-factor-intro" class="mb-6 text-sm text-gray-600">{{ 'two_factor.intro'|trans({}, 'security') }}</p>
+
+        {% if authenticationError %}
+            <div class="mb-6 flex items-start gap-3 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700"
+                 role="alert" data-testid="two-factor-error">
+                {{ ux_icon('heroicons:exclamation-triangle', {class: 'mt-0.5 h-5 w-5 shrink-0'}) }}
+                <span>{{ authenticationError|trans(authenticationErrorData, 'security') }}</span>
+            </div>
+        {% endif %}
+
+        <form class="space-y-5" action="{{ checkPathUrl ? checkPathUrl : path(checkPathRoute) }}" method="post" data-testid="two-factor-form">
+            <div>
+                <label for="_auth_code" class="mb-1.5 block text-sm font-medium text-gray-700">{{ 'two_factor.code'|trans({}, 'security') }}</label>
+                <input id="_auth_code" type="text" name="{{ authCodeParameterName }}" autocomplete="one-time-code" autofocus required
+                       spellcheck="false" autocapitalize="off" maxlength="12" aria-describedby="two-factor-intro"
+                       class="block w-full rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-3 text-center font-mono text-lg tracking-widest text-gray-900
+                              transition-colors focus:border-plum-500 focus:bg-white focus:outline-none focus:ring-3 focus:ring-plum-500/20">
+            </div>
+            {% if isCsrfProtectionEnabled %}
+                <input type="hidden" name="{{ csrfParameterName }}" value="{{ csrf_token(csrfTokenId) }}">
+            {% endif %}
+            <button type="submit"
+                    class="flex w-full items-center justify-center rounded-xl bg-plum-600 px-4 py-3 text-sm font-semibold text-white transition-colors
+                           hover:bg-plum-700 active:bg-plum-800 focus:outline-none focus:ring-3 focus:ring-plum-500/40">
+                {{ 'two_factor.submit'|trans({}, 'security') }}
+            </button>
+        </form>
+
+        <p class="mt-6 text-xs text-gray-500">{{ 'two_factor.backup_hint'|trans({}, 'security') }}</p>
+        <p class="mt-1 text-xs text-gray-500">{{ 'two_factor.lost'|trans({}, 'security') }}</p>
+
+        {% set logout = logout_form() %}
+        <form method="post" action="{{ logout.action }}" class="mt-6 text-center">
+            {{ post_form.fields(logout) }}
+            <button type="submit" class="py-2 text-sm text-gray-500 transition-colors hover:text-gray-700">
+                {{ 'two_factor.cancel'|trans({}, 'security') }}
+            </button>
+        </form>
+    </div>
+</main>
+{% endblock %}
