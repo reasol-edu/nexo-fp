@@ -37,7 +37,8 @@ class ProfessionalFamilyController extends AbstractController
         $centre = $this->requireCentreWithActiveYear($centreId);
 
         $data     = $this->exporter->export($centre->getActiveAcademicYear());
-        $filename = 'oferta-' . $centre->getCode() . '-' . $centre->getActiveAcademicYear()->getName() . '.json';
+        // El nombre del curso es texto libre («2026/2027», comillas…): en el fichero solo quedan letras, cifras y guiones.
+        $filename = 'oferta-' . preg_replace('/[^A-Za-z0-9]+/', '-', $centre->getCode() . '-' . $centre->getActiveAcademicYear()->getName()) . '.json';
         $json     = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
         return new JsonResponse($json, Response::HTTP_OK, [

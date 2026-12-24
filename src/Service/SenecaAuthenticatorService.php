@@ -149,6 +149,9 @@ class SenecaAuthenticatorService
     private function setCurlDefaultOptions(string $url, bool $forceSecurity, \CurlHandle $curl): void
     {
         curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, $forceSecurity);
+        // Las credenciales nunca salen por otros protocolos ni, tras una redirección, sin cifrar.
+        curl_setopt($curl, CURLOPT_PROTOCOLS_STR, 'https,http');
+        curl_setopt($curl, CURLOPT_REDIR_PROTOCOLS_STR, $forceSecurity ? 'https' : 'https,http');
         curl_setopt($curl, CURLOPT_CONNECTTIMEOUT, 5);
         curl_setopt($curl, CURLOPT_TIMEOUT, 10);
         curl_setopt($curl, CURLOPT_HEADER, false);

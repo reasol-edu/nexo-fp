@@ -18,6 +18,7 @@ use App\Repository\WorkerRepository;
 use App\Security\Voter\CompanyVoter;
 use App\Service\CompanyXlsxExporter;
 use App\Service\CompanyXlsxImporter;
+use App\Service\PendingImports;
 use App\Service\TenantContext;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -28,7 +29,6 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -50,6 +50,7 @@ class CompanyController extends AbstractController
         private readonly ClockInterface $clock,
         #[Autowire(service: 'html_sanitizer.sanitizer.app.company_contact')]
         private readonly HtmlSanitizerInterface $contactSanitizer,
+        private readonly PendingImports $pendingImports,
     ) {}
 
     #[Route('', name: 'app_companies_index')]
@@ -209,17 +210,12 @@ class CompanyController extends AbstractController
                 throw $this->createAccessDeniedException();
             }
 
-            $importId = $request->request->getString('import_id');
-            $session  = $request->getSession();
-            $path     = $this->getTempImportPath($importId);
-
-            if ($importId === '' || $importId !== $session->get('company_import_id') || !is_file($path)) {
+            $path = $this->pendingImports->path(PendingImports::COMPANIES, $request->request->getString('import_id'));
+            if ($path === null) {
                 $this->addFlash('error', $this->t('companies.import.error.expired'));
 
                 return $this->redirectToRoute('app_companies_import');
             }
-
-            $session->remove('company_import_id');
 
             // Si la vista previa listó las empresas, se dejan fuera las que se desmarcaron. La lista
             // se vuelve a calcular en el servidor: solo cuentan las empresas realmente presentes.
@@ -231,7 +227,7 @@ class CompanyController extends AbstractController
             }
 
             $result = $this->companyImporter->import($path, $centre, apply: true, excludedKeys: $excluded);
-            @unlink($path);
+            $this->pendingImports->forget(PendingImports::COMPANIES);
 
             if ($result->hasErrors()) {
                 return $this->render('company/import.html.twig', ['errors' => $result->errors]);
@@ -260,28 +256,17 @@ class CompanyController extends AbstractController
             return $this->render('company/import.html.twig', ['errors' => [$this->t('companies.import.error.not_xlsx')]]);
         }
 
-        $importId = Uuid::v4()->toRfc4122();
-        $path     = $this->getTempImportPath($importId);
-        if (!is_dir(dirname($path))) {
-            mkdir(dirname($path), 0755, true);
-        }
-        $file->move(dirname($path), basename($path));
-
-        $result = $this->companyImporter->import($path, $centre, apply: false);
+        $result = $this->companyImporter->import($file->getPathname(), $centre, apply: false);
 
         if ($result->hasErrors() || !$result->hasChanges()) {
-            @unlink($path);
-
             return $this->render('company/import.html.twig', [
                 'errors' => $result->errors,
                 'notice' => $result->hasErrors() ? null : $this->t('companies.import.nothing_to_import'),
             ]);
         }
 
-        $request->getSession()->set('company_import_id', $importId);
-
         return $this->render('company/import_preview.html.twig', [
-            'importId' => $importId,
+            'importId' => $this->pendingImports->save(PendingImports::COMPANIES, $file->getContent()),
             'result'   => $result,
         ]);
     }
@@ -541,6 +526,15 @@ class CompanyController extends AbstractController
                 $worker->setNationalIdNumber($nationalId);
                 $worker->setWorkEmail($request->request->getString('work_email') !== '' ? trim($request->request->getString('work_email')) : null);
                 $worker->setWorkPhoneNumber($request->request->getString('work_phone') !== '' ? trim($request->request->getString('work_phone')) : null);
+
+                $violations = $this->validator->validate($worker);
+                $violations->addAll($this->validator->validate($worker->getName()));
+                if ($violations->count() > 0) {
+                    $this->addFlash('error', (string) $violations->get(0)->getMessage());
+
+                    return $this->redirectToRoute('app_companies_edit', ['id' => $id]);
+                }
+
                 $this->em->persist($worker);
                 $flash = 'worker.flash.added';
             } else {
@@ -654,11 +648,6 @@ class CompanyController extends AbstractController
         }
 
         return $errors;
-    }
-
-    private function getTempImportPath(string $importId): string
-    {
-        return $this->getParameter('kernel.project_dir') . '/var/tmp/company-imports/' . basename($importId) . '.xlsx';
     }
 
     private function t(string $key): string

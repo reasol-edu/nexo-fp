@@ -14,6 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- El botón de exportar las firmas pendientes a Excel daba un error y vuelve a funcionar.
+- La importación de estudiantes fallaba si alguien aparecía en dos filas por estar matriculado en dos unidades; ahora se crea una sola vez y se añade a los dos grupos. Además es más rápida con ficheros grandes.
+- Si no se podía eliminar un centro educativo, se quedaba sin su curso activo; ahora no cambia nada.
+- Las fechas que no existen (por ejemplo, el 31 de febrero) se rechazan en lugar de desplazarse a otro día.
+- El correo y el teléfono de los empleados de una empresa se comprueban al guardarlos.
+- Los ficheros de importación cuya vista previa no se confirma se borran del servidor al cabo de un día; antes se quedaban en él.
+- En el binario nativo y en Ubuntu Server, un fichero de secretos vacío se vuelve a generar en lugar de arrancar sin protección, y solo puede leerlo su propietario.
 - Eliminar a un estudiante con estancias o puestos formativos asignados mostraba un error del servidor; ahora se explica el motivo.
 - Los enlaces cortados o mal copiados muestran «página no encontrada» en lugar de un error del servidor.
 

@@ -47,12 +47,6 @@ class CompanyRepository extends ServiceEntityRepository
         return array_map(static fn (array $r): array => ['id' => $r['id'], 'name' => $r['name'], 'workers' => (int) $r['workers']], $rows);
     }
 
-    /** @return Query<null, Company> */
-    public function createByCentreOrderedByNameQuery(EducationalCentre $centre): Query
-    {
-        return $this->createByCentreFilteredQuery($centre);
-    }
-
     /** Columnas ordenables: clave pública => campo DQL (allowlist contra inyección). */
     private const SORTABLE = [
         'name' => 'c.name',

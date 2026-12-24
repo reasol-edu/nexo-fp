@@ -12,6 +12,7 @@ use App\Repository\EducationalCentreRepository;
 use App\Repository\GroupRepository;
 use App\Repository\StudentRepository;
 use App\Service\CsvTemplateResponse;
+use App\Service\PendingImports;
 use App\Service\TenantContext;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
@@ -20,7 +21,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use App\Security\Voter\EducationalCentreVoter;
-use Symfony\Component\Uid\Uuid;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route('/admin/centros/{centreId}/estudiantes')]
@@ -34,6 +34,7 @@ class StudentController extends AbstractController
         private readonly GroupRepository $groups,
         private readonly TranslatorInterface $translator,
         private readonly TenantContext $tenantContext,
+        private readonly PendingImports $pendingImports,
     ) {}
 
     #[Route('', name: 'app_admin_students_index')]
@@ -227,23 +228,11 @@ class StudentController extends AbstractController
                 throw $this->createAccessDeniedException();
             }
 
-            $importId = $request->request->getString('import_id');
-            $savedId  = $request->getSession()->get('student_import_id');
-
-            if ($importId === '' || $importId !== $savedId) {
+            $content = $this->pendingImports->consume(PendingImports::STUDENTS, $request->request->getString('import_id'));
+            if ($content === null) {
                 $this->addFlash('error', $this->t('students.import.error.expired'));
                 return $this->redirectToRoute('app_admin_students_import', ['centreId' => $centre->getId()]);
             }
-
-            $path = $this->getTempImportPath($importId);
-            if (!file_exists($path)) {
-                $this->addFlash('error', $this->t('students.import.error.expired'));
-                return $this->redirectToRoute('app_admin_students_import', ['centreId' => $centre->getId()]);
-            }
-
-            $content = (string) file_get_contents($path);
-            @unlink($path);
-            $request->getSession()->remove('student_import_id');
 
             $allowedGroupIds = $request->request->all('groups');
             // Si la vista previa envió la lista de estudiantes, solo se importan los marcados.
@@ -306,17 +295,9 @@ class StudentController extends AbstractController
         $groupsByName = $this->buildGroupsByName($centre);
         $result       = $this->processCsvImport($content, $groupsByName, dryRun: true, year: $centre->requireActiveAcademicYear());
 
-        $importId = Uuid::v4()->toRfc4122();
-        $dir      = dirname($this->getTempImportPath($importId));
-        if (!is_dir($dir)) {
-            mkdir($dir, 0755, true);
-        }
-        file_put_contents($this->getTempImportPath($importId), $content);
-        $request->getSession()->set('student_import_id', $importId);
-
         return $this->render('admin/student/import_preview.html.twig', [
             'centre'        => $centre,
-            'importId'      => $importId,
+            'importId'      => $this->pendingImports->save(PendingImports::STUDENTS, $content),
             'created'       => $result['created'],
             'updated'       => $result['updated'],
             'skipped'       => $result['skipped'],
@@ -327,31 +308,15 @@ class StudentController extends AbstractController
         ]);
     }
 
-    private function getTempImportPath(string $importId): string
-    {
-        return (string) $this->getParameter('kernel.project_dir') . '/var/tmp/student-imports/' . $importId . '.csv';
-    }
-
-    /**
-     * @param array<string, Group> $groupsByName
-     * @param list<string>|null    $allowedGroupIds RFC4122 UUIDs; null = all (dry-run); [] = sin-grupo only
-     * @param list<string>|null    $allowedStudentIds NIE marcados en la vista previa; null = todos
-     * @return array{
-     *   created: int,
-     *   updated: int,
-     *   skipped: int,
-     *   unknownGroups: array<string, true>,
-     *   groupStats: array<string, array{group: Group, name: string, created: int, updated: int}>,
-     *   rows: list<array{studentId: string, name: string, group: string, isNew: bool}>
-     * }
-     */
     /**
      * Las columnas «NºSeg.Social» y «Localidad de residencia» son opcionales: si existen, rellenan la ficha del
      * estudiante en el curso (NUSS sí/no según haya valor, y la localidad). Los datos manuales de la ficha no se tocan.
      *
+     * Un estudiante matriculado en dos unidades aparece en dos filas: se crea una sola vez y se añade a los dos grupos.
+     *
      * @param array<string, Group> $groupsByName
-     * @param list<string>|null    $allowedGroupIds
-     * @param list<string>|null    $allowedStudentIds
+     * @param list<string>|null    $allowedGroupIds   ids RFC 4122; null = todos (simulación); [] = solo sin grupo
+     * @param list<string>|null    $allowedStudentIds NIE marcados en la vista previa; null = todos
      *
      * @return array{
      *     created: int, updated: int, skipped: int, withoutNuss: int,
@@ -379,7 +344,27 @@ class StudentController extends AbstractController
         $nussColumn      = $headerMap['NºSeg.Social'] ?? null;
         $residenceColumn = $headerMap['Localidad de residencia'] ?? null;
 
+        $csvRows = [];
         while (($row = fgetcsv($stream, escape: '')) !== false) {
+            $csvRows[] = $row;
+        }
+        fclose($stream);
+
+        // Se cargan de una vez los estudiantes que ya existen y sus fichas, en lugar de una consulta por fila.
+        $students = $this->students->findByStudentIds(array_map(
+            static fn (array $row): string => trim((string) ($row[$headerMap['Nº Id. Escolar']] ?? '')),
+            $csvRows,
+        ));
+        $existingIds = array_fill_keys(array_map('strval', array_keys($students)), true);
+        $profiles    = [];
+        if (!$dryRun && $year !== null) {
+            foreach ($this->profiles->findByYear($year) as $profile) {
+                $profiles[$profile->getStudent()->getStudentId()] = $profile;
+            }
+        }
+        $counted = [];
+
+        foreach ($csvRows as $row) {
             if (count(array_filter($row, static fn($v) => trim((string) $v) !== '')) === 0) {
                 continue;
             }
@@ -420,12 +405,16 @@ class StudentController extends AbstractController
                 continue;
             }
 
-            $existing  = $this->students->findByStudentId($studentId);
-            $isNew     = $existing === null;
-            $hasNuss   = $nussColumn !== null ? trim((string) ($row[$nussColumn] ?? '')) !== '' : null;
+            $isNew     = !isset($existingIds[$studentId]);
+            $isRepeat  = isset($counted[$studentId]);
+            $counted[$studentId] = true;
+            $hasNuss  = $nussColumn !== null ? trim((string) ($row[$nussColumn] ?? '')) !== '' : null;
             $residence = $residenceColumn !== null ? trim((string) ($row[$residenceColumn] ?? '')) : '';
-            if ($hasNuss === false) {
+            if ($hasNuss === false && !$isRepeat) {
                 $withoutNuss++;
+            }
+            if (!$isRepeat) {
+                $isNew ? $created++ : $updated++;
             }
 
             if ($dryRun) {
@@ -433,22 +422,20 @@ class StudentController extends AbstractController
             }
 
             if (!$dryRun) {
-                if ($isNew) {
+                $student = $students[$studentId] ?? null;
+                if ($student === null) {
                     $student = new Student(new PersonName($firstName, $lastName));
                     $student->setStudentId($studentId);
                     $this->em->persist($student);
-                    $created++;
+                    $students[$studentId] = $student;
                 } else {
-                    $existing->setName(new PersonName($firstName, $lastName));
-                    $updated++;
-                    $student = $existing;
+                    $student->setName(new PersonName($firstName, $lastName));
                 }
                 if ($group !== null && !$student->getGroups()->contains($group)) {
                     $student->addGroup($group);
                 }
                 if ($year !== null && ($hasNuss !== null || $residence !== '')) {
-                    $profile = $isNew ? null : $this->profiles->findByStudentAndYear($student, $year);
-                    $profile ??= new \App\Entity\StudentYearProfile($student, $year);
+                    $profile = $profiles[$studentId] ??= new \App\Entity\StudentYearProfile($student, $year);
                     if ($hasNuss !== null) {
                         $profile->setHasNuss($hasNuss);
                     }
@@ -457,29 +444,13 @@ class StudentController extends AbstractController
                     }
                     $this->em->persist($profile);
                 }
-            } else {
-                if ($isNew) {
-                    $created++;
-                } else {
-                    $updated++;
-                }
-
+            } elseif ($group !== null) {
                 // Acumular estadísticas por grupo para la vista previa
-                if ($group !== null) {
-                    $gId = $group->getId()->toRfc4122();
-                    if (!isset($groupStats[$gId])) {
-                        $groupStats[$gId] = ['group' => $group, 'name' => $group->getName(), 'created' => 0, 'updated' => 0];
-                    }
-                    if ($isNew) {
-                        $groupStats[$gId]['created']++;
-                    } else {
-                        $groupStats[$gId]['updated']++;
-                    }
-                }
+                $gId = $group->getId()->toRfc4122();
+                $groupStats[$gId] ??= ['group' => $group, 'name' => $group->getName(), 'created' => 0, 'updated' => 0];
+                $groupStats[$gId][$isNew ? 'created' : 'updated']++;
             }
         }
-
-        fclose($stream);
 
         // Ordenar por nombre de grupo
         uasort($groupStats, static fn($a, $b) => strcmp($a['name'], $b['name']));

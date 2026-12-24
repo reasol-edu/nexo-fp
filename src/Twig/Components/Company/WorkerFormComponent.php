@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Twig\Components\Company;
 
 use App\Entity\Company;
+use App\Entity\PersonName;
 use App\Entity\Worker;
 use App\Security\Voter\CompanyVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
@@ -46,6 +48,7 @@ class WorkerFormComponent extends AbstractController
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly TranslatorInterface $translator,
+        private readonly ValidatorInterface $validator,
     ) {}
 
     public function mount(Worker $worker, Company $company): void
@@ -70,7 +73,21 @@ class WorkerFormComponent extends AbstractController
         if (trim($this->lastName) === '') {
             $this->errors['lastName'] = $this->translator->trans('worker.error.last_name_required', [], 'companies');
         }
-        if (!empty($this->errors)) {
+        // Se valida una copia: con errores, el empleado cargado no debe quedar modificado.
+        $candidate = (new Worker(new PersonName(trim($this->firstName), trim($this->lastName))))
+            ->setNationalIdNumber($this->worker->getNationalIdNumber())
+            ->setWorkEmail($this->workEmail !== '' ? trim($this->workEmail) : null)
+            ->setWorkPhoneNumber($this->workPhone !== '' ? trim($this->workPhone) : null);
+        foreach ([$candidate, $candidate->getName()] as $subject) {
+            foreach ($this->validator->validate($subject) as $violation) {
+                // Un documento antiguo que ya no cumpla el formato no impide editar el resto.
+                $field = $violation->getPropertyPath() === 'workPhoneNumber' ? 'workPhone' : $violation->getPropertyPath();
+                if ($field !== 'nationalIdNumber') {
+                    $this->errors[$field] ??= (string) $violation->getMessage();
+                }
+            }
+        }
+        if ($this->errors !== []) {
             return null;
         }
 

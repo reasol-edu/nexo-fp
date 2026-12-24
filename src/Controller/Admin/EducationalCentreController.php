@@ -189,13 +189,15 @@ class EducationalCentreController extends AbstractController
         }
 
         try {
-            $centre->setActiveAcademicYear(null);
-            $this->em->flush();
-            foreach ($this->years->findByCentreOrderedByName($centre) as $year) {
-                $this->em->remove($year);
-            }
-            $this->em->remove($centre);
-            $this->em->flush();
+            // Todo o nada: si algo impide eliminarlo, el centro no debe quedarse sin su curso activo.
+            $this->em->wrapInTransaction(function () use ($centre): void {
+                $centre->setActiveAcademicYear(null);
+                $this->em->flush();
+                foreach ($this->years->findByCentreOrderedByName($centre) as $year) {
+                    $this->em->remove($year);
+                }
+                $this->em->remove($centre);
+            });
             $this->addFlash('success', $this->t('centre.flash.deleted'));
         } catch (\Exception) {
             $this->addFlash('error', $this->t('centre.flash.delete_error'));

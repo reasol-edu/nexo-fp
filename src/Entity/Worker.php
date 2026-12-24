@@ -25,9 +25,11 @@ class Worker
 
     #[ORM\Column(length: 255, nullable: true)]
     #[Assert\Email]
+    #[Assert\Length(max: 255)]
     private ?string $workEmail = null;
 
     #[ORM\Column(length: 50, nullable: true)]
+    #[Assert\Length(max: 50)]
     private ?string $workPhoneNumber = null;
 
     public function __construct(PersonName $name)

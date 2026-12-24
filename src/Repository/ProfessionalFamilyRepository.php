@@ -23,20 +23,6 @@ class ProfessionalFamilyRepository extends ServiceEntityRepository
         parent::__construct($registry, ProfessionalFamily::class);
     }
 
-    public function isFamilyHeadOfProgramme(Teacher $teacher, Programme $programme): bool
-    {
-        return $this->createQueryBuilder('pf')
-            ->select('1')
-            ->join(Programme::class, 'p', 'ON', 'p.professionalFamily = pf')
-            ->where('p.id = :programme')
-            ->andWhere('pf.head = :teacher')
-            ->setParameter('programme', $programme->getId(), 'uuid')
-            ->setParameter('teacher', $teacher->getId(), 'uuid')
-            ->setMaxResults(1)
-            ->getQuery()
-            ->getOneOrNullResult() !== null;
-    }
-
     public function isFamilyHeadInCentre(Teacher $teacher, EducationalCentre $centre): bool
     {
         return (int) $this->createQueryBuilder('pf')

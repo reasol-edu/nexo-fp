@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Entity\AcademicYear;
+use App\Entity\EducationalCentre;
 use App\Entity\ProfessionalFamily;
 use App\Entity\Programme;
 use App\Entity\ProgrammeYear;
@@ -12,7 +13,7 @@ use App\Entity\Stay;
 use App\Entity\Teacher;
 use App\Entity\TrainingPosition;
 use App\Entity\TrainingPositionState;
-use App\Repository\CompanyRepository;
+use App\Http\DateInput;
 use App\Repository\GroupRepository;
 use App\Repository\ProgrammeRepository;
 use App\Security\StayScope;
@@ -164,30 +165,7 @@ class StayController extends AbstractController
                 }
             }
 
-            $startDate = null;
-            if ($values['start_date'] === '') {
-                $errors['start_date'] = $this->t('stays.error.date_required');
-            } else {
-                $startDate = \DateTimeImmutable::createFromFormat('Y-m-d', $values['start_date']);
-                if ($startDate === false) {
-                    $errors['start_date'] = $this->t('stays.error.date_invalid');
-                    $startDate = null;
-                }
-            }
-
-            $endDate = null;
-            if ($values['end_date'] === '') {
-                $errors['end_date'] = $this->t('stays.error.date_required');
-            } else {
-                $endDate = \DateTimeImmutable::createFromFormat('Y-m-d', $values['end_date']);
-                if ($endDate === false) {
-                    $errors['end_date'] = $this->t('stays.error.date_invalid');
-                    $endDate = null;
-                } elseif ($startDate !== null && $endDate < $startDate) {
-                    $errors['end_date'] = $this->t('stays.error.end_before_start');
-                    $endDate = null;
-                }
-            }
+            [$startDate, $endDate] = $this->parsePeriod($values['start_date'], $values['end_date'], $errors);
 
             if (empty($errors) && $selectedLevels !== [] && $startDate !== null && $endDate !== null) {
                 $stay = new Stay();
@@ -221,19 +199,7 @@ class StayController extends AbstractController
     #[Route('/{id}/eliminar', name: 'app_stays_delete', methods: ['POST'])]
     public function delete(string $id, Request $request): Response
     {
-        $centre = $this->tenant->getSelectedCentre();
-        if ($centre === null) {
-            return $this->redirectToRoute('app_select_centre');
-        }
-
-        $stay = $this->stays->findById($id);
-        $year = $this->tenant->getViewYear($centre);
-
-        if ($stay === null || $year === null
-            || $stay->getAcademicYear()->getId()->toRfc4122() !== $year->getId()->toRfc4122()
-        ) {
-            throw $this->createNotFoundException();
-        }
+        [$stay, $year, $centre] = $this->requireStay($id);
 
         $this->denyAccessUnlessGranted(StayVoter::DELETE, $stay);
 
@@ -257,19 +223,7 @@ class StayController extends AbstractController
     #[Route('/{id}/editar', name: 'app_stays_edit')]
     public function edit(string $id, Request $request): Response
     {
-        $centre = $this->tenant->getSelectedCentre();
-        if ($centre === null) {
-            return $this->redirectToRoute('app_select_centre');
-        }
-
-        $stay = $this->stays->findById($id);
-        $year = $this->tenant->getViewYear($centre);
-
-        if ($stay === null || $year === null
-            || $stay->getAcademicYear()->getId()->toRfc4122() !== $year->getId()->toRfc4122()
-        ) {
-            throw $this->createNotFoundException();
-        }
+        [$stay, $year, $centre] = $this->requireStay($id);
 
         $this->denyAccessUnlessGranted(StayVoter::MANAGE, $stay);
 
@@ -330,30 +284,7 @@ class StayController extends AbstractController
                 $errors['name'] = $this->t('stays.error.name_duplicate');
             }
 
-            $startDate = null;
-            if ($values['start_date'] === '') {
-                $errors['start_date'] = $this->t('stays.error.date_required');
-            } else {
-                $startDate = \DateTimeImmutable::createFromFormat('Y-m-d', $values['start_date']);
-                if ($startDate === false) {
-                    $errors['start_date'] = $this->t('stays.error.date_invalid');
-                    $startDate = null;
-                }
-            }
-
-            $endDate = null;
-            if ($values['end_date'] === '') {
-                $errors['end_date'] = $this->t('stays.error.date_required');
-            } else {
-                $endDate = \DateTimeImmutable::createFromFormat('Y-m-d', $values['end_date']);
-                if ($endDate === false) {
-                    $errors['end_date'] = $this->t('stays.error.date_invalid');
-                    $endDate = null;
-                } elseif ($startDate !== null && $endDate < $startDate) {
-                    $errors['end_date'] = $this->t('stays.error.end_before_start');
-                    $endDate = null;
-                }
-            }
+            [$startDate, $endDate] = $this->parsePeriod($values['start_date'], $values['end_date'], $errors);
 
             if (empty($errors) && $startDate !== null && $endDate !== null) {
                 $stay->setName($values['name'])
@@ -391,19 +322,7 @@ class StayController extends AbstractController
     #[Route('/{id}', name: 'app_stays_show')]
     public function show(string $id, Request $request): Response
     {
-        $centre = $this->tenant->getSelectedCentre();
-        if ($centre === null) {
-            return $this->redirectToRoute('app_select_centre');
-        }
-
-        $stay = $this->stays->findById($id);
-        $year = $this->tenant->getViewYear($centre);
-
-        if ($stay === null || $year === null
-            || $stay->getAcademicYear()->getId()->toRfc4122() !== $year->getId()->toRfc4122()
-        ) {
-            throw $this->createNotFoundException();
-        }
+        [$stay, $year, $centre] = $this->requireStay($id);
 
         $this->denyAccessUnlessGranted(StayVoter::VIEW, $stay);
 
@@ -435,19 +354,7 @@ class StayController extends AbstractController
     #[Route('/{id}/informe', name: 'app_stays_report')]
     public function report(string $id): Response
     {
-        $centre = $this->tenant->getSelectedCentre();
-        if ($centre === null) {
-            return $this->redirectToRoute('app_select_centre');
-        }
-
-        $stay = $this->stays->findById($id);
-        $year = $this->tenant->getViewYear($centre);
-
-        if ($stay === null || $year === null
-            || $stay->getAcademicYear()->getId()->toRfc4122() !== $year->getId()->toRfc4122()
-        ) {
-            throw $this->createNotFoundException();
-        }
+        [$stay, $year, $centre] = $this->requireStay($id);
 
         $this->denyAccessUnlessGranted(StayVoter::VIEW, $stay);
 
@@ -515,7 +422,8 @@ class StayController extends AbstractController
         ], $filename);
     }
 
-    #[Route('/exportar-pendientes', name: 'app_stays_export_pending')]
+    /** Con prioridad: si no, «/{id}» (app_stays_show), declarada antes, capturaría esta dirección. */
+    #[Route('/exportar-pendientes', name: 'app_stays_export_pending', priority: 1)]
     public function exportPending(Request $request): Response
     {
         $centre = $this->tenant->getSelectedCentre();
@@ -600,19 +508,7 @@ class StayController extends AbstractController
     #[Route('/{id}/exportar', name: 'app_stays_export')]
     public function export(string $id): Response
     {
-        $centre = $this->tenant->getSelectedCentre();
-        if ($centre === null) {
-            return $this->redirectToRoute('app_select_centre');
-        }
-
-        $stay = $this->stays->findById($id);
-        $year = $this->tenant->getViewYear($centre);
-
-        if ($stay === null || $year === null
-            || $stay->getAcademicYear()->getId()->toRfc4122() !== $year->getId()->toRfc4122()
-        ) {
-            throw $this->createNotFoundException();
-        }
+        [$stay, $year, $centre] = $this->requireStay($id);
 
         $this->denyAccessUnlessGranted(StayVoter::VIEW, $stay);
 
@@ -685,19 +581,7 @@ class StayController extends AbstractController
     #[Route('/{id}/nuevo-puesto', name: 'app_stays_new_position')]
     public function newPosition(string $id, Request $request): Response
     {
-        $centre = $this->tenant->getSelectedCentre();
-        if ($centre === null) {
-            return $this->redirectToRoute('app_select_centre');
-        }
-
-        $stay = $this->stays->findById($id);
-        $year = $this->tenant->getViewYear($centre);
-
-        if ($stay === null || $year === null
-            || $stay->getAcademicYear()->getId()->toRfc4122() !== $year->getId()->toRfc4122()
-        ) {
-            throw $this->createNotFoundException();
-        }
+        [$stay, $year, $centre] = $this->requireStay($id);
 
         $this->denyAccessUnlessGranted(StayVoter::ADD_POSITION, $stay);
 
@@ -814,19 +698,7 @@ class StayController extends AbstractController
     #[Route('/{id}/copiar-puestos', name: 'app_stays_copy_positions')]
     public function copyPositions(string $id, Request $request): Response
     {
-        $centre = $this->tenant->getSelectedCentre();
-        if ($centre === null) {
-            return $this->redirectToRoute('app_select_centre');
-        }
-
-        $stay = $this->stays->findById($id);
-        $year = $this->tenant->getViewYear($centre);
-
-        if ($stay === null || $year === null
-            || $stay->getAcademicYear()->getId()->toRfc4122() !== $year->getId()->toRfc4122()
-        ) {
-            throw $this->createNotFoundException();
-        }
+        [$stay, $year, $centre] = $this->requireStay($id);
 
         $this->denyAccessUnlessGranted(StayVoter::ADD_POSITION, $stay);
 
@@ -937,19 +809,7 @@ class StayController extends AbstractController
     #[Route('/{id}/puesto/{positionId}/eliminar', name: 'app_stays_delete_position', methods: ['POST'])]
     public function deletePosition(string $id, string $positionId, Request $request): Response
     {
-        $centre = $this->tenant->getSelectedCentre();
-        if ($centre === null) {
-            return $this->redirectToRoute('app_select_centre');
-        }
-
-        $stay = $this->stays->findById($id);
-        $year = $this->tenant->getViewYear($centre);
-
-        if ($stay === null || $year === null
-            || $stay->getAcademicYear()->getId()->toRfc4122() !== $year->getId()->toRfc4122()
-        ) {
-            throw $this->createNotFoundException();
-        }
+        [$stay, $year, $centre] = $this->requireStay($id);
 
         $position = $this->positions->findByIdAndStay($positionId, $stay);
         if ($position === null) {
@@ -1005,19 +865,7 @@ class StayController extends AbstractController
     #[Route('/{id}/puesto/restaurar', name: 'app_stays_restore_position', methods: ['POST'])]
     public function restorePosition(string $id, Request $request): Response
     {
-        $centre = $this->tenant->getSelectedCentre();
-        if ($centre === null) {
-            return $this->redirectToRoute('app_select_centre');
-        }
-
-        $stay = $this->stays->findById($id);
-        $year = $this->tenant->getViewYear($centre);
-
-        if ($stay === null || $year === null
-            || $stay->getAcademicYear()->getId()->toRfc4122() !== $year->getId()->toRfc4122()
-        ) {
-            throw $this->createNotFoundException();
-        }
+        [$stay, $year, $centre] = $this->requireStay($id);
 
         $this->denyAccessUnlessGranted(StayVoter::ADD_POSITION, $stay);
 
@@ -1048,19 +896,7 @@ class StayController extends AbstractController
     #[Route('/{id}/puesto/{positionId}/duplicar', name: 'app_stays_duplicate_position', methods: ['POST'])]
     public function duplicatePosition(string $id, string $positionId, Request $request): Response
     {
-        $centre = $this->tenant->getSelectedCentre();
-        if ($centre === null) {
-            return $this->redirectToRoute('app_select_centre');
-        }
-
-        $stay = $this->stays->findById($id);
-        $year = $this->tenant->getViewYear($centre);
-
-        if ($stay === null || $year === null
-            || $stay->getAcademicYear()->getId()->toRfc4122() !== $year->getId()->toRfc4122()
-        ) {
-            throw $this->createNotFoundException();
-        }
+        [$stay, $year, $centre] = $this->requireStay($id);
 
         $original = $this->positions->findByIdAndStay($positionId, $stay);
         if ($original === null) {
@@ -1106,19 +942,7 @@ class StayController extends AbstractController
     #[Route('/{id}/puesto/{positionId}/editar', name: 'app_stays_edit_position')]
     public function editPosition(string $id, string $positionId, Request $request): Response
     {
-        $centre = $this->tenant->getSelectedCentre();
-        if ($centre === null) {
-            return $this->redirectToRoute('app_select_centre');
-        }
-
-        $stay = $this->stays->findById($id);
-        $year = $this->tenant->getViewYear($centre);
-
-        if ($stay === null || $year === null
-            || $stay->getAcademicYear()->getId()->toRfc4122() !== $year->getId()->toRfc4122()
-        ) {
-            throw $this->createNotFoundException();
-        }
+        [$stay, $year, $centre] = $this->requireStay($id);
 
         $position = $this->positions->findByIdAndStay($positionId, $stay);
         if ($position === null) {
@@ -1461,19 +1285,7 @@ class StayController extends AbstractController
     #[Route('/{id}/estudiantes', name: 'app_stays_manage_students')]
     public function manageStudents(string $id, Request $request): Response
     {
-        $centre = $this->tenant->getSelectedCentre();
-        if ($centre === null) {
-            return $this->redirectToRoute('app_select_centre');
-        }
-
-        $stay = $this->stays->findById($id);
-        $year = $this->tenant->getViewYear($centre);
-
-        if ($stay === null || $year === null
-            || $stay->getAcademicYear()->getId()->toRfc4122() !== $year->getId()->toRfc4122()
-        ) {
-            throw $this->createNotFoundException();
-        }
+        [$stay, $year, $centre] = $this->requireStay($id);
 
         $this->denyAccessUnlessGranted(StayVoter::MANAGE, $stay);
 
@@ -1561,6 +1373,47 @@ class StayController extends AbstractController
             'manageable_ids'  => $manageableIds,
             'position_ids'    => $hasPositionIds,
         ]);
+    }
+
+    /**
+     * La estancia, si es del curso que se está viendo en el centro activo (sin centro, TenantContextSubscriber ya
+     * ha llevado a elegirlo). No comprueba permisos: cada acción exige el suyo a StayVoter.
+     *
+     * @return array{Stay, AcademicYear, EducationalCentre}
+     */
+    private function requireStay(string $id): array
+    {
+        $centre = $this->tenant->getSelectedCentre();
+        $year   = $centre !== null ? $this->tenant->getViewYear($centre) : null;
+        $stay   = $year !== null ? $this->stays->findById($id) : null;
+        if ($centre === null || $year === null || $stay === null || !$stay->getAcademicYear()->getId()->equals($year->getId())) {
+            throw $this->createNotFoundException();
+        }
+
+        return [$stay, $year, $centre];
+    }
+
+    /**
+     * Interpreta las fechas de inicio y fin de una estancia, ambas obligatorias.
+     *
+     * @param array<string, string> $errors
+     * @return array{?\DateTimeImmutable, ?\DateTimeImmutable}
+     */
+    private function parsePeriod(string $start, string $end, array &$errors): array
+    {
+        $startDate = DateInput::parse($start);
+        if ($startDate === null) {
+            $errors['start_date'] = $this->t($start === '' ? 'stays.error.date_required' : 'stays.error.date_invalid');
+        }
+
+        $endDate = DateInput::parse($end);
+        if ($endDate === null) {
+            $errors['end_date'] = $this->t($end === '' ? 'stays.error.date_required' : 'stays.error.date_invalid');
+        } elseif ($startDate !== null && $endDate < $startDate) {
+            $errors['end_date'] = $this->t('stays.error.end_before_start');
+        }
+
+        return [$startDate, $endDate];
     }
 
     /**
@@ -1652,10 +1505,9 @@ class StayController extends AbstractController
             $errors['priority_programme_year_id'] = $this->t('stays.error.priority_programme_invalid');
         }
 
-        $date = $until !== '' ? \DateTimeImmutable::createFromFormat('!Y-m-d', $until) : false;
-        if ($date === false) {
+        $date = DateInput::parse($until);
+        if ($date === null) {
             $errors['priority_until'] = $this->t('stays.error.priority_date_required');
-            $date = null;
         }
 
         return [$level, $date];

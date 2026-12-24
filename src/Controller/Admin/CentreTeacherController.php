@@ -14,10 +14,10 @@ use App\Repository\TeacherRepository;
 use App\Service\CentreTeacherImporter;
 use App\Service\CsvTemplateResponse;
 use App\Service\GroupAssignmentImporter;
+use App\Service\PendingImports;
 use App\Service\TeacherFormValidator;
 use App\Service\TeacherImportRow;
 use App\Service\TenantContext;
-use Symfony\Component\Uid\Uuid;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -41,6 +41,7 @@ class CentreTeacherController extends AbstractController
         private readonly CentreTeacherImporter $importer,
         private readonly GroupAssignmentImporter $assignmentImporter,
         private readonly TeacherFormValidator $validator,
+        private readonly PendingImports $pendingImports,
     ) {}
 
     #[Route('', name: 'app_admin_centre_teachers_index')]
@@ -118,17 +119,12 @@ class CentreTeacherController extends AbstractController
                 throw $this->createAccessDeniedException();
             }
 
-            $importId = $request->request->getString('import_id');
-            $path     = $this->getTempImportPath($importId);
-            if ($importId === '' || $importId !== $request->getSession()->get('teacher_import_id') || !is_file($path)) {
+            $content = $this->pendingImports->consume(PendingImports::TEACHERS, $request->request->getString('import_id'));
+            if ($content === null) {
                 $this->addFlash('error', $this->t('centre_teachers.import.error.expired'));
 
                 return $this->redirectToRoute('app_admin_centre_teachers_import', ['centreId' => $centre->getId()]);
             }
-
-            $content = (string) file_get_contents($path);
-            @unlink($path);
-            $request->getSession()->remove('teacher_import_id');
 
             try {
                 $parsed = $this->importer->parse($content);
@@ -188,32 +184,14 @@ class CentreTeacherController extends AbstractController
 
         $plan = $this->importer->plan($year, $parsed['rows']);
 
-        // El fichero se guarda tal cual y se vuelve a leer al confirmar: lo que se aplica nunca depende
-        // de datos reenviados por el formulario, solo de qué filas se marcan.
-        $importId = Uuid::v4()->toRfc4122();
-        $dir      = dirname($this->getTempImportPath($importId));
-        if (!is_dir($dir)) {
-            mkdir($dir, 0755, true);
-        }
-        file_put_contents($this->getTempImportPath($importId), $content);
-        $request->getSession()->set('teacher_import_id', $importId);
-
         return $this->render('admin/centre_teacher/import_preview.html.twig', [
             'centre'     => $centre,
-            'importId'   => $importId,
+            'importId'   => $this->pendingImports->save(PendingImports::TEACHERS, $content),
             'plan'       => $plan,
             'skipped'    => $parsed['skipped'],
             'hasEmail'   => array_filter($plan, static fn (TeacherImportRow $r): bool => $r->email !== null) !== [],
             'candidates' => $this->importer->findRemovalCandidates($year, $plan, $currentUser),
         ]);
-    }
-
-    private function getTempImportPath(string $importId): string
-    {
-        // El id viene del formulario: solo se admite un UUID para impedir rutas arbitrarias.
-        $safe = Uuid::isValid($importId) ? $importId : '00000000-0000-0000-0000-000000000000';
-
-        return (string) $this->getParameter('kernel.project_dir') . '/var/tmp/teacher-imports/' . $safe . '.csv';
     }
 
     /** CSV de ejemplo con las columnas que lee la importación de asignaciones (formato de «Materia y grupos» de Séneca). */
@@ -251,17 +229,12 @@ class CentreTeacherController extends AbstractController
                 throw $this->createAccessDeniedException();
             }
 
-            $importId = $request->request->getString('import_id');
-            $path     = $this->getTempAssignmentsImportPath($importId);
-            if ($importId === '' || $importId !== $request->getSession()->get('assignments_import_id') || !is_file($path)) {
+            $content = $this->pendingImports->consume(PendingImports::ASSIGNMENTS, $request->request->getString('import_id'));
+            if ($content === null) {
                 $this->addFlash('error', $this->t('centre_teachers.import_assignments.error.expired'));
 
                 return $back();
             }
-
-            $content = (string) file_get_contents($path);
-            @unlink($path);
-            $request->getSession()->remove('assignments_import_id');
 
             try {
                 $parsed = $this->assignmentImporter->parse($content);
@@ -310,30 +283,12 @@ class CentreTeacherController extends AbstractController
 
         $plan = $this->assignmentImporter->plan($centre, $parsed['rows']);
 
-        // El fichero se guarda tal cual y se vuelve a leer al confirmar: lo que se aplica nunca depende
-        // de datos reenviados por el formulario, solo de qué filas se marcan.
-        $importId = Uuid::v4()->toRfc4122();
-        $dir      = dirname($this->getTempAssignmentsImportPath($importId));
-        if (!is_dir($dir)) {
-            mkdir($dir, 0755, true);
-        }
-        file_put_contents($this->getTempAssignmentsImportPath($importId), $content);
-        $request->getSession()->set('assignments_import_id', $importId);
-
         return $this->render('admin/centre_teacher/import_assignments_preview.html.twig', [
             'centre'   => $centre,
-            'importId' => $importId,
+            'importId' => $this->pendingImports->save(PendingImports::ASSIGNMENTS, $content),
             'plan'     => $plan,
             'skipped'  => $parsed['skipped'],
         ]);
-    }
-
-    private function getTempAssignmentsImportPath(string $importId): string
-    {
-        // El id viene del formulario: solo se admite un UUID para impedir rutas arbitrarias.
-        $safe = Uuid::isValid($importId) ? $importId : '00000000-0000-0000-0000-000000000000';
-
-        return (string) $this->getParameter('kernel.project_dir') . '/var/tmp/assignment-imports/' . $safe . '.csv';
     }
 
     #[Route('/registrar', name: 'app_admin_centre_teachers_register')]

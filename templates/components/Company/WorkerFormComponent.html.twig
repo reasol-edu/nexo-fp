@@ -50,6 +50,7 @@
                         type="email"
                         label="{{ 'worker.field.work_email'|trans({}, 'companies') }}"
                         value="{{ workEmail }}"
+                        :error="errors.workEmail ?? null"
                         model="on(change)|workEmail"
                     />
                 </div>
@@ -61,6 +62,7 @@
                         name="work_phone"
                         label="{{ 'worker.field.work_phone'|trans({}, 'companies') }}"
                         value="{{ workPhone }}"
+                        :error="errors.workPhone ?? null"
                         model="on(change)|workPhone"
                     />
                 </div>

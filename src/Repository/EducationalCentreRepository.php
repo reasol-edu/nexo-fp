@@ -6,11 +6,11 @@ use App\Entity\Company;
 use App\Entity\EducationalCentre;
 use App\Entity\Group;
 use App\Entity\ProfessionalFamily;
-use App\Entity\Programme;
 use App\Entity\ProgrammeYear;
 use App\Entity\Teacher;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Query;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -76,12 +76,6 @@ class EducationalCentreRepository extends ServiceEntityRepository
             ->getResult();
     }
 
-    /** @return Query<null, EducationalCentre> */
-    public function createAllWithActiveYearQuery(): Query
-    {
-        return $this->createAllWithActiveYearFilteredQuery();
-    }
-
     /** Columnas ordenables: clave pública => campo DQL (allowlist contra inyección). */
     private const SORTABLE = [
         'code' => 'ec.code',
@@ -120,13 +114,12 @@ class EducationalCentreRepository extends ServiceEntityRepository
             return true;
         }
 
-        foreach ($this->findAccessibleByTeacher($teacher) as $accessible) {
-            if ($accessible->getId()->equals($centre->getId())) {
-                return true;
-            }
-        }
-
-        return false;
+        return $this->createAccessibleQueryBuilder($teacher)
+            ->select('1')
+            ->andWhere('ec.id = :centre')
+            ->setParameter('centre', $centre->getId(), 'uuid')
+            ->getQuery()
+            ->getOneOrNullResult() !== null;
     }
 
     /** @return EducationalCentre[] */
@@ -136,79 +129,29 @@ class EducationalCentreRepository extends ServiceEntityRepository
             return $this->findAllOrderedByName();
         }
 
-        $merged = [];
-
-        $tid = $teacher->getId();
-
-        // Centres where teacher is listed as admin
-        foreach ($this->createQueryBuilder('ec')
-            ->join('ec.admins', 'a')
-            ->where('a.id = :tid')
-            ->setParameter('tid', $tid, 'uuid')
+        return $this->createAccessibleQueryBuilder($teacher)
+            ->orderBy('ec.name', 'ASC')
             ->getQuery()
-            ->getResult() as $centre) {
-            $merged[$centre->getId()->toRfc4122()] = $centre;
-        }
+            ->getResult();
+    }
 
-        // Centres via group membership — navigate from Group since ManyToOne associations are unidirectional
-        foreach ($this->getEntityManager()->createQueryBuilder()
-            ->select('g')
-            ->from(Group::class, 'g')
-            ->join('g.programmeYear', 'py')
-            ->join('py.programme', 'prog')
-            ->join('prog.academicYear', 'ay')
-            ->leftJoin('g.teachers', 'gt')
-            ->leftJoin('g.tutors', 'gtu')
-            ->where('gt.id = :tid OR gtu.id = :tid')
-            ->setParameter('tid', $tid, 'uuid')
-            ->distinct()
-            ->getQuery()
-            ->getResult() as $group) {
-            $ec = $group->getProgrammeYear()->getProgramme()->getAcademicYear()->getEducationalCentre();
-            $merged[$ec->getId()->toRfc4122()] = $ec;
-        }
-
-        // Centres where teacher is a liaison for any company
-        foreach ($this->getEntityManager()->createQueryBuilder()
-            ->select('co')
-            ->from(Company::class, 'co')
-            ->join('co.liaisons', 'l')
-            ->where('l.id = :tid')
-            ->setParameter('tid', $tid, 'uuid')
-            ->getQuery()
-            ->getResult() as $company) {
-            $ec = $company->getEducationalCentre();
-            $merged[$ec->getId()->toRfc4122()] = $ec;
-        }
-
-        // Centres where teacher is head of a professional family
-        foreach ($this->getEntityManager()->createQueryBuilder()
-            ->select('pf')
-            ->from(ProfessionalFamily::class, 'pf')
-            ->join('pf.academicYear', 'ay')
-            ->where('pf.head = :tid')
-            ->setParameter('tid', $tid, 'uuid')
-            ->getQuery()
-            ->getResult() as $family) {
-            $ec = $family->getAcademicYear()->getEducationalCentre();
-            $merged[$ec->getId()->toRfc4122()] = $ec;
-        }
-
-        // Centres where teacher coordinates a level of a programme (CompanyVoter/StayVoter ya les dan acceso a la sección)
-        foreach ($this->getEntityManager()->createQueryBuilder()
-            ->select('p')
-            ->from(Programme::class, 'p')
-            ->where('EXISTS(SELECT 1 FROM ' . ProgrammeYear::class . ' cpy JOIN cpy.coordinators c WHERE cpy.programme = p AND c.id = :tid)')
-            ->setParameter('tid', $tid, 'uuid')
-            ->getQuery()
-            ->getResult() as $programme) {
-            $ec = $programme->getAcademicYear()->getEducationalCentre();
-            $merged[$ec->getId()->toRfc4122()] = $ec;
-        }
-
-        $centres = array_values($merged);
-        usort($centres, static fn(EducationalCentre $a, EducationalCentre $b) => strcmp($a->getName(), $b->getName()));
-
-        return $centres;
+    /**
+     * Centros en los que el docente tiene alguna función: los administra, imparte o tutoriza un grupo, es enlace de
+     * una empresa, dirige una familia o coordina un nivel. Es una sola consulta porque el acceso al centro activo
+     * se comprueba en cada petición.
+     */
+    private function createAccessibleQueryBuilder(Teacher $teacher): QueryBuilder
+    {
+        return $this->createQueryBuilder('ec')
+            ->where(
+                'EXISTS(SELECT 1 FROM ' . EducationalCentre::class . ' aec JOIN aec.admins a WHERE aec = ec AND a.id = :teacher)'
+                . ' OR EXISTS(SELECT 1 FROM ' . Group::class . ' g JOIN g.programmeYear gpy JOIN gpy.programme gp JOIN gp.academicYear gay'
+                . ' WHERE gay.educationalCentre = ec AND (:teacher MEMBER OF g.teachers OR :teacher MEMBER OF g.tutors))'
+                . ' OR EXISTS(SELECT 1 FROM ' . Company::class . ' co JOIN co.liaisons l WHERE co.educationalCentre = ec AND l.id = :teacher)'
+                . ' OR EXISTS(SELECT 1 FROM ' . ProfessionalFamily::class . ' f JOIN f.academicYear fay WHERE fay.educationalCentre = ec AND f.head = :teacher)'
+                . ' OR EXISTS(SELECT 1 FROM ' . ProgrammeYear::class . ' cpy JOIN cpy.programme cp JOIN cp.academicYear cay JOIN cpy.coordinators c'
+                . ' WHERE cay.educationalCentre = ec AND c.id = :teacher)'
+            )
+            ->setParameter('teacher', $teacher->getId(), 'uuid');
     }
 }
