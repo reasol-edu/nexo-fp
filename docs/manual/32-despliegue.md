@@ -854,8 +854,9 @@ sudo systemctl restart nexo-fp nexo-fp-worker
 ### Actualización a una nueva versión
 
 El script `update-ubuntu.sh`, disponible en el repositorio (carpeta `dist/`), comprueba la última
-versión publicada contra la instalada y, si es más reciente, para los servicios, descarga el
-paquete nuevo, lo extrae y los vuelve a arrancar. Si ya está en la última versión no hace nada:
+versión publicada contra la instalada y, si es más reciente, descarga el paquete nuevo, comprueba su
+suma SHA-256 con la publicada en la release, para los servicios, lo extrae y los vuelve a arrancar. Si
+la suma no coincide termina sin tocar la instalación. Si ya está en la última versión no hace nada:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/reasol-edu/nexo-fp/main/dist/update-ubuntu.sh \
@@ -876,8 +877,9 @@ curl -fsSL https://raw.githubusercontent.com/reasol-edu/nexo-fp/main/dist/update
 ```
 
 !!! info "¿Prefieres los pasos manuales?"
-    1. Descarga el paquete de la nueva versión desde la
-       [página de Releases](https://github.com/reasol-edu/nexo-fp/releases) y detén los
+    1. Descarga el paquete de la nueva versión y el fichero `SHA256SUMS` desde la
+       [página de Releases](https://github.com/reasol-edu/nexo-fp/releases), compruébalo con
+       `sha256sum --check --ignore-missing SHA256SUMS` y detén los
        servicios: `sudo systemctl stop nexo-fp-worker nexo-fp`.
     2. Extrae el paquete sobre la instalación existente:
        `sudo -u nexofp tar xzf nexo-fp-vX.Y.Z-linux-x86_64.tar.gz -C /opt/nexo-fp --strip-components=1`.
@@ -899,10 +901,14 @@ está en cómo se activa: **sondeo periódico** (más sencillo, sin puertos extr
 El timer comprueba si hay nueva versión cada 15 minutos. No requiere abrir ningún puerto extra ni
 configurar el repositorio remoto.
 
-El script `setup-update-timer.sh` del repositorio hace todo esto: descarga `update-ubuntu.sh` a
-`/opt/nexo-fp/nexo-update.sh`, crea el servicio y el timer de systemd, y activa el timer. Es
-idempotente (puede volver a ejecutarse sin duplicar nada, p. ej. para refrescar `nexo-update.sh` a
-su última versión):
+El script `setup-update-timer.sh` del repositorio hace todo esto: descarga `update-ubuntu.sh` de la
+última versión publicada, comprueba su suma y lo guarda en `/usr/local/sbin/nexo-fp-update`, crea el
+servicio y el timer de systemd, y activa el timer. Es idempotente: puede volver a ejecutarse sin
+duplicar nada. El script de actualización se renueva solo con cada versión.
+
+!!! warning "Si lo activaste con una versión anterior a la 2.25.0"
+    Vuelve a ejecutarlo una vez. Antes guardaba el script en `/opt/nexo-fp`, donde puede escribir la
+    propia aplicación, y se ejecuta como administrador del sistema:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/reasol-edu/nexo-fp/main/dist/setup-update-timer.sh \
@@ -932,9 +938,9 @@ Descarga primero el script de actualización a la instalación (si ya has ejecut
 `setup-update-timer.sh` de la opción anterior, este paso ya está hecho):
 
 ```bash
-sudo curl -fsSL https://raw.githubusercontent.com/reasol-edu/nexo-fp/main/dist/update-ubuntu.sh \
-  -o /opt/nexo-fp/nexo-update.sh
-sudo chmod +x /opt/nexo-fp/nexo-update.sh
+sudo curl -fsSL https://github.com/reasol-edu/nexo-fp/releases/latest/download/update-ubuntu.sh \
+  -o /usr/local/sbin/nexo-fp-update
+sudo chmod 755 /usr/local/sbin/nexo-fp-update
 ```
 
 **1. Instala `webhook`:**
@@ -952,7 +958,7 @@ sudo -u nexofp tee /opt/nexo-fp/webhook.json > /dev/null << 'EOF'
     "id": "nexo-update",
     "execute-command": "/usr/bin/sudo",
     "pass-arguments-to-command": [
-      { "source": "string", "name": "/opt/nexo-fp/nexo-update.sh" }
+      { "source": "string", "name": "/usr/local/sbin/nexo-fp-update" }
     ],
     "command-working-directory": "/opt/nexo-fp",
     "response-message": "Actualización iniciada",
@@ -988,7 +994,7 @@ actualización necesita root, así que se le concede permiso justo para ese úni
 
 ```bash
 sudo tee /etc/sudoers.d/nexo-update > /dev/null << 'EOF'
-nexofp ALL=(root) NOPASSWD: /opt/nexo-fp/nexo-update.sh
+nexofp ALL=(root) NOPASSWD: /usr/local/sbin/nexo-fp-update
 EOF
 sudo chmod 440 /etc/sudoers.d/nexo-update
 

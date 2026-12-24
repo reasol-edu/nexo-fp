@@ -21,8 +21,10 @@
 #   2. Consulta la última versión publicada en GitHub Releases y la compara
 #      con la instalada (fichero .version). Si coinciden y no se usa
 #      --force, no hace nada.
-#   3. Si hay una versión más reciente (o se ha pasado --force): para los
-#      servicios, descarga y extrae el paquete nuevo sobre /opt/nexo-fp
+#   3. Si hay una versión más reciente (o se ha pasado --force): descarga el
+#      paquete y comprueba su suma SHA-256 contra la de la release (si no
+#      coincide, termina sin tocar nada), para los servicios y extrae el
+#      paquete nuevo sobre /opt/nexo-fp
 #      (data/ y .env.local no forman parte del paquete, así que se conservan
 #      intactos), borrando de app/ los ficheros que ya no formen parte del
 #      paquete nuevo (p. ej. clases eliminadas en un refactor; var/ se excluye
@@ -61,6 +63,67 @@ done
 REPO="reasol-edu/nexo-fp"
 INSTALL_DIR="/opt/nexo-fp"
 
+# ── comprobación de integridad ────────────────────────────────────────────────
+# Cada release publica, junto a los paquetes y a este script, un fichero SHA256SUMS. Nada de lo que se
+# descarga se usa sin comprobarlo.
+#
+# Detecta una descarga corrupta o alterada por el camino. NO protege frente a quien pueda publicar una
+# release, porque las sumas viajan con ella: eso requeriría una firma independiente.
+
+# Etiqueta de la última release (p. ej. v2.25.0), o nada si no se puede obtener.
+latest_tag() {
+    curl -fsSL --max-time 30 "https://api.github.com/repos/${REPO}/releases/latest" 2> /dev/null \
+        | grep '"tag_name"' | head -1 | sed 's/.*"tag_name": *"\([^"]*\)".*/\1/'
+}
+
+# download_asset <etiqueta> <nombre> <fichero destino>
+download_asset() {
+    curl -fsSL "https://github.com/${REPO}/releases/download/$1/$2" -o "$3"
+}
+
+# verify_file <fichero> <SHA256SUMS> <nombre en SHA256SUMS> → 0 solo si figura y coincide
+verify_file() {
+    local expected
+    expected="$(awk -v f="$3" '{ n = $2; sub(/^\*/, "", n); if (n == f) { print $1; exit } }' "$2")"
+    [[ -n "$expected" && "$(sha256sum "$1" | awk '{ print $1 }')" == "$expected" ]]
+}
+
+# ── renovación del propio script ──────────────────────────────────────────────
+# La copia que ejecuta el temporizador se descargó una sola vez y se quedaría sin las correcciones posteriores.
+# Se sustituye por la publicada con la última release, comprobada, y se vuelve a lanzar con los mismos argumentos.
+# Si algo falla se sigue con la copia actual. Con «curl | bash» no hay fichero que sustituir, y
+# NEXO_UPDATE_REEXEC evita repetirlo en la segunda pasada.
+SELF="$(readlink -f "${BASH_SOURCE[0]:-}" 2> /dev/null || true)"
+if [[ -z "${NEXO_UPDATE_REEXEC:-}" && -n "$SELF" && -f "$SELF" && -w "$SELF" ]]; then
+    SELF_TAG="$(latest_tag || true)"
+    SELF_SUMS="$(mktemp)"
+    # En la misma carpeta, para que el `mv` sea atómico: bash está leyendo el fichero actual.
+    NEW_SELF="$(mktemp "${SELF}.new.XXXXXX")"
+    if [[ -n "$SELF_TAG" ]] \
+        && download_asset "$SELF_TAG" SHA256SUMS "$SELF_SUMS" 2> /dev/null \
+        && download_asset "$SELF_TAG" update-ubuntu.sh "$NEW_SELF" 2> /dev/null \
+        && verify_file "$NEW_SELF" "$SELF_SUMS" update-ubuntu.sh \
+        && bash -n "$NEW_SELF" 2> /dev/null; then
+        if ! cmp -s "$NEW_SELF" "$SELF"; then
+            chmod --reference="$SELF" "$NEW_SELF"
+            mv -f "$NEW_SELF" "$SELF"
+            rm -f "$SELF_SUMS"
+            ok "Script de actualización renovado a ${SELF_TAG}"
+            export NEXO_UPDATE_REEXEC=1
+            exec bash "$SELF" "$@"
+        fi
+    else
+        warn "No se pudo comprobar si hay un script de actualización más reciente; se sigue con esta copia."
+    fi
+    rm -f "$NEW_SELF" "$SELF_SUMS"
+fi
+
+# Este script se ejecuta como root: si está en una carpeta en la que puede escribir la aplicación, quien
+# tomara el control de ella podría cambiarlo.
+if [[ "$SELF" == "${INSTALL_DIR}/"* ]]; then
+    warn "Este script está en ${INSTALL_DIR}, donde puede escribir la aplicación. Vuelve a ejecutar setup-update-timer.sh para moverlo a /usr/local/sbin."
+fi
+
 [[ -f "${INSTALL_DIR}/frankenphp" ]] \
     || die "No se encuentra ${INSTALL_DIR}/frankenphp. ¿Está instalado Nexo FP? Para una instalación nueva usa install-ubuntu.sh."
 id nexofp &> /dev/null \
@@ -76,8 +139,7 @@ esac
 # ── comprobar si hay una versión más reciente ─────────────────────────────────
 step "Comprobando la última versión disponible"
 
-REMOTE_TAG=$(curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest" \
-    | grep '"tag_name"' | head -1 | sed 's/.*"tag_name": *"\([^"]*\)".*/\1/')
+REMOTE_TAG="$(latest_tag || true)"
 [[ -n "$REMOTE_TAG" ]] || die "No se pudo obtener la última versión desde GitHub."
 
 LOCAL_TAG="$(cat "${INSTALL_DIR}/.version" 2>/dev/null || echo "")"
@@ -100,13 +162,21 @@ fi
 # ── descargar ─────────────────────────────────────────────────────────────────
 step "Descargando Nexo FP ${REMOTE_TAG} (${ASSET_ARCH})"
 
-TARBALL_URL="https://github.com/${REPO}/releases/download/${REMOTE_TAG}/nexo-fp-${REMOTE_TAG}-${ASSET_ARCH}.tar.gz"
+TARBALL_NAME="nexo-fp-${REMOTE_TAG}-${ASSET_ARCH}.tar.gz"
 TMP_FILE="$(mktemp)"
+SUMS_FILE="$(mktemp)"
 STAGE_DIR=""
-trap 'rm -f "$TMP_FILE"; [[ -n "$STAGE_DIR" ]] && rm -rf "$STAGE_DIR"' EXIT
+trap 'rm -f "$TMP_FILE" "$SUMS_FILE"; [[ -n "$STAGE_DIR" ]] && rm -rf "$STAGE_DIR"' EXIT
 
-curl -fsSL "$TARBALL_URL" -o "$TMP_FILE" || die "No se pudo descargar ${TARBALL_URL}."
+download_asset "$REMOTE_TAG" "$TARBALL_NAME" "$TMP_FILE" || die "No se pudo descargar ${TARBALL_NAME}."
 ok "Descargado"
+
+# Antes de parar los servicios: si falla, la instalación sigue funcionando como estaba.
+download_asset "$REMOTE_TAG" SHA256SUMS "$SUMS_FILE" \
+    || die "La versión ${REMOTE_TAG} no publica SHA256SUMS o no se puede descargar: no se puede comprobar el paquete. No se ha tocado la instalación."
+verify_file "$TMP_FILE" "$SUMS_FILE" "$TARBALL_NAME" \
+    || die "La suma de ${TARBALL_NAME} no coincide con la publicada: la descarga está corrupta o ha sido manipulada. No se ha tocado la instalación."
+ok "Suma de verificación correcta"
 
 # ── parar, extraer y arrancar ─────────────────────────────────────────────────
 step "Deteniendo los servicios"

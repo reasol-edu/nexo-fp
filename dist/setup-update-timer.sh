@@ -12,15 +12,16 @@
 #     | sudo bash
 #
 # Qué hace:
-#   1. Descarga update-ubuntu.sh a /opt/nexo-fp/nexo-update.sh.
+#   1. Descarga update-ubuntu.sh de la última release, comprueba su suma y lo
+#      guarda en /usr/local/sbin/nexo-fp-update.
 #   2. Crea el servicio systemd nexo-update.service, que lo ejecuta.
 #   3. Crea el timer systemd nexo-update.timer, que dispara ese servicio
 #      cada 15 minutos (con un margen aleatorio de hasta 60s) y también a los
 #      2 minutos de cada arranque del servidor.
 #   4. Activa el timer con «systemctl enable --now».
 #
-# Es idempotente: puede volver a ejecutarse (p. ej. para refrescar
-# nexo-update.sh a su última versión) sin duplicar nada.
+# Es idempotente: puede volver a ejecutarse sin duplicar nada. No hace falta
+# para renovar el script de actualización, que se renueva solo.
 #
 # Es la opción de despliegue continuo que NO requiere abrir ningún puerto
 # adicional ni configurar un webhook en GitHub — ver la guía completa:
@@ -41,7 +42,9 @@ die()  { echo -e "\n${RED}✘  Error: $*${NC}" >&2; exit 1; }
 [[ $EUID -eq 0 ]] || die "Ejecuta el script como root:  sudo bash $0"
 
 INSTALL_DIR="/opt/nexo-fp"
-UPDATE_SCRIPT="${INSTALL_DIR}/nexo-update.sh"
+# Fuera de INSTALL_DIR a propósito: se ejecuta como root, y en esa carpeta puede escribir la aplicación.
+UPDATE_SCRIPT="/usr/local/sbin/nexo-fp-update"
+RELEASE_URL="https://github.com/reasol-edu/nexo-fp/releases/latest/download"
 
 [[ -f "${INSTALL_DIR}/frankenphp" ]] \
     || die "No se encuentra ${INSTALL_DIR}/frankenphp. ¿Está instalado Nexo FP? Para una instalación nueva usa install-ubuntu.sh."
@@ -49,12 +52,26 @@ id nexofp &> /dev/null \
     || die "No existe el usuario del sistema 'nexofp'. ¿Está instalado Nexo FP? Para una instalación nueva usa install-ubuntu.sh."
 
 # ── descargar el script de actualización ──────────────────────────────────────
-step "Descargando nexo-update.sh"
+step "Descargando el script de actualización"
 
-curl -fsSL https://raw.githubusercontent.com/reasol-edu/nexo-fp/main/dist/update-ubuntu.sh \
-    -o "$UPDATE_SCRIPT" || die "No se pudo descargar update-ubuntu.sh."
-chmod +x "$UPDATE_SCRIPT"
+DOWNLOAD_DIR="$(mktemp -d)"
+trap 'rm -rf "$DOWNLOAD_DIR"' EXIT
+for file in update-ubuntu.sh SHA256SUMS; do
+    curl -fsSL "${RELEASE_URL}/${file}" -o "${DOWNLOAD_DIR}/${file}" || die "No se pudo descargar ${file} de la última versión publicada."
+done
+(cd "$DOWNLOAD_DIR" && grep -F "  update-ubuntu.sh" SHA256SUMS | sha256sum --check --status) \
+    || die "La suma de update-ubuntu.sh no coincide con la publicada."
+install -o root -g root -m 755 "${DOWNLOAD_DIR}/update-ubuntu.sh" "$UPDATE_SCRIPT"
 ok "Guardado en ${UPDATE_SCRIPT}"
+
+# Las versiones anteriores lo guardaban en la carpeta de la aplicación. El receptor de webhooks puede seguir usándolo.
+OLD_SCRIPT="${INSTALL_DIR}/nexo-update.sh"
+if grep -qs "$OLD_SCRIPT" /etc/sudoers.d/nexo-update; then
+    warn "El webhook sigue usando ${OLD_SCRIPT}. Cambia esa ruta por ${UPDATE_SCRIPT} en ${INSTALL_DIR}/webhook.json y en /etc/sudoers.d/nexo-update, reinicia nexo-webhook y borra la copia antigua."
+elif [[ -f "$OLD_SCRIPT" ]]; then
+    rm -f "$OLD_SCRIPT"
+    ok "Eliminada la copia antigua (${OLD_SCRIPT})"
+fi
 
 # ── crear el servicio y el timer de systemd ───────────────────────────────────
 step "Creando el servicio y el timer de systemd"

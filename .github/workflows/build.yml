@@ -288,16 +288,28 @@ jobs:
       contents: write
 
     steps:
+      # Antes de descargar los artefactos: el checkout limpia el directorio de trabajo.
+      - uses: actions/checkout@v4   # para publicar dist/update-ubuntu.sh
+
       - name: Descargar todos los artefactos
         uses: actions/download-artifact@v4
         with:
           pattern: nexo-fp-*
           merge-multiple: true
 
+      # install-ubuntu.sh, update-ubuntu.sh y setup-update-timer.sh no instalan nada sin comprobarlo con este fichero.
+      - name: Preparar el script de actualización y las sumas de verificación
+        run: |
+          cp dist/update-ubuntu.sh update-ubuntu.sh
+          sha256sum nexo-fp-*.tar.gz nexo-fp-*.zip update-ubuntu.sh > SHA256SUMS
+          cat SHA256SUMS
+
       - name: Publicar GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: |
+            SHA256SUMS
+            update-ubuntu.sh
             nexo-fp-*.tar.gz
             nexo-fp-*.zip
             nexo-fp-manual-*.pdf

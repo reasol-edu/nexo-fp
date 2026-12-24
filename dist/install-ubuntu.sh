@@ -160,9 +160,18 @@ step "4/7 · Descargar el binario de Nexo FP (última versión)"
 VERSION=$(curl -fsSL https://api.github.com/repos/reasol-edu/nexo-fp/releases/latest \
     | grep '"tag_name"' | sed 's/.*"v\([^"]*\)".*/\1/')
 [[ -n "$VERSION" ]] || die "No se pudo obtener la versión más reciente desde GitHub."
-TARBALL_URL="https://github.com/reasol-edu/nexo-fp/releases/download/v${VERSION}/nexo-fp-v${VERSION}-${ASSET_ARCH}.tar.gz"
+RELEASE_URL="https://github.com/reasol-edu/nexo-fp/releases/download/v${VERSION}"
+TARBALL_NAME="nexo-fp-v${VERSION}-${ASSET_ARCH}.tar.gz"
+DOWNLOAD_DIR="$(mktemp -d)"
+trap 'rm -rf "$DOWNLOAD_DIR"' EXIT
 echo "   Descargando nexo-fp v${VERSION} (${ASSET_ARCH})..."
-curl -fsSL "$TARBALL_URL" | sudo -u nexofp tar xzf - -C /opt/nexo-fp --strip-components=1
+curl -fsSL "${RELEASE_URL}/${TARBALL_NAME}" -o "${DOWNLOAD_DIR}/${TARBALL_NAME}" || die "No se pudo descargar ${TARBALL_NAME}."
+curl -fsSL "${RELEASE_URL}/SHA256SUMS" -o "${DOWNLOAD_DIR}/SHA256SUMS" \
+    || die "La versión v${VERSION} no publica SHA256SUMS o no se puede descargar: no se puede comprobar el paquete."
+(cd "$DOWNLOAD_DIR" && grep -F "  ${TARBALL_NAME}" SHA256SUMS | sha256sum --check --status) \
+    || die "La suma de ${TARBALL_NAME} no coincide con la publicada: la descarga está corrupta o ha sido manipulada."
+ok "Suma de verificación correcta"
+sudo -u nexofp tar xzf - -C /opt/nexo-fp --strip-components=1 < "${DOWNLOAD_DIR}/${TARBALL_NAME}"
 ok "Nexo FP v${VERSION} extraído en /opt/nexo-fp"
 
 # ── 5. Configuración ─────────────────────────────────────────────────────────
