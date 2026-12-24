@@ -506,10 +506,10 @@ const TESTS = [
       await page.locator('.rich-url').fill('example.com');
       await page.keyboard.press('Enter');
       await page.keyboard.press('Enter');
-      assert(!(await visible(page, '.rich-box button:text-is("Añadir fila")')), 'las acciones de tabla no deberían verse fuera de una tabla');
+      assert(!(await visible(page, '.rich-box button[aria-label="Añadir fila"]')), 'las acciones de tabla no deberían verse fuera de una tabla');
       await button('Insertar tabla').click();
       await page.keyboard.type('Nombre');
-      await page.locator('.rich-box button:text-is("Añadir columna")').click();
+      await page.locator('.rich-box button[aria-label="Añadir columna"]').click();
 
       await Promise.all([
         page.waitForNavigation({ waitUntil: 'networkidle' }),
@@ -626,6 +626,61 @@ const TESTS = [
     },
   },
   {
+    name: 'encabezado y pie de los informes: se editan con vista previa, solo se guardan si cambian y se restauran',
+    run: async (page) => {
+      const footer = '#setting-reports_footer';
+      const editable = `${footer} .report-layout`;
+      const preview = `${footer} [data-report-layout-target="preview"]`;
+      const saves = [];
+      const track = (r) => { if (r.url().includes('/_components/SettingsComponent/save')) saves.push(r.postData()); };
+      const saved = (action) => Promise.all([page.waitForResponse((r) => r.url().includes('/_components/SettingsComponent/save') && r.ok()), action()]);
+      const open = async () => {
+        await page.goto(`${BASE}/mi-centro/ajustes`, { waitUntil: 'networkidle' });
+        await page.waitForSelector(editable);
+      };
+      page.on('request', track);
+      try {
+        await open();
+        assert((await page.innerText(preview)).includes('Generado con Nexo FP el'), 'la vista previa no rellena los campos');
+        // La letra del PDF, cargada de verdad: check() también sería cierto si nadie la hubiera declarado.
+        const fonts = await page.evaluate(async () => (await document.fonts.load("12px 'Source Sans Pro'")).map((f) => f.status));
+        assert(fonts.length === 1 && fonts[0] === 'loaded', `la vista previa no carga Source Sans Pro (${fonts})`);
+        await page.click(editable);
+        await page.click('h1');
+        await page.waitForTimeout(900);
+        assert(saves.length === 0, 'entrar y salir sin cambiar nada guarda una copia');
+
+        await page.click(editable);
+        await page.keyboard.press('Control+End');
+        await page.keyboard.press('End');
+        await saved(async () => {
+          await page.keyboard.type(' · ');
+          await page.selectOption(`${footer} select[aria-label="Insertar campo…"]`, 'city');
+        });
+        const [written, shown] = [await page.innerText(editable), await page.innerText(preview)];
+        assert(/·\s*\{city\}/.test(written) && /·\s*\p{L}/u.test(shown), `el campo insertado no se ve: «${written}» y en la vista previa «${shown}»`);
+        await page.click(`${footer} button[aria-label="Insertar tabla"]`);
+        await page.click(`${footer} button[aria-label="Poner o quitar líneas"]`);
+        if (process.env.SHOTS) await page.locator(footer).screenshot({ path: `${process.env.SHOTS}/pie.png` });
+        await saved(() => page.click('h1'));
+        await open();
+        assert((await page.innerText(editable)).includes('{city}'), 'no se ha guardado');
+        assert((await page.locator(`${editable} td`).first().evaluate((e) => e.style.borderStyle)) !== 'solid', 'la tabla no se guarda sin líneas');
+
+        await page.setInputFiles('#setting-reports_logo', { name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64') });
+        await page.waitForSelector('text=Imagen guardada.');
+        await page.waitForSelector('#setting-reports_header_logos [data-report-layout-target="preview"] img');
+        await submitWith(page, page.locator('form[action$="/reports.logo"] button[name="remove"]'));
+
+        await saved(() => page.click(`${footer} button[aria-label="Restaurar el predeterminado"]`));
+        await open();
+        assert(!(await page.innerText(editable)).includes('{city}'), 'no se ha restaurado');
+      } finally {
+        page.off('request', track);
+      }
+    },
+  },
+  {
     name: 'verificación en dos pasos: se activa, se pide al entrar y se desactiva',
     run: async (page) => {
       const setting = async (value) => {
@@ -693,6 +748,7 @@ const A11Y_PAGES = [
   ['detalle-estancia-reparto', async (page) => openStay(page, 'compartida')],   // con el reparto por docente
   ['perfil', '/perfil'],
   ['ajustes', '/perfil/ajustes'],
+  ['ajustes-del-centro', '/mi-centro/ajustes'],
   ['empresa', async (page) => {
     await page.goto(`${BASE}/empresas`, { waitUntil: 'networkidle' });
     await page.goto(`${BASE}${await page.locator('a[href^="/empresas/0"]').first().getAttribute('href')}`, { waitUntil: 'networkidle' });

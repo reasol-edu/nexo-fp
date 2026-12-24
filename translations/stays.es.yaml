@@ -326,8 +326,6 @@ stays.show.no_tutor: '—'
 # Informe PDF
 stays.report.btn: 'Descargar informe PDF'
 stays.report.filename_base: 'informe'
-stays.report.generated_at: 'Generado'
-stays.report.page_of: 'Página {PAGENO} de {nbpg}'
 stays.report.summary: 'Resumen'
 stays.report.students: 'Alumnado'
 stays.report.ungrouped: 'Sin grupo asignado'

@@ -2,7 +2,9 @@ framework:
     asset_mapper:
         # The paths to make available to the asset mapper.
         paths:
-            - assets/
+            assets/: ''
+            # La letra de los informes PDF, para el editor de su encabezado y su pie.
+            config/pdf/fonts/: fonts
         missing_import_mode: strict
 
 when@prod:

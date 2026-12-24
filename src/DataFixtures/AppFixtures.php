@@ -223,6 +223,7 @@ class AppFixtures extends Fixture
             'DELETE FROM ' . $q('teacher_setting_value'),
             'DELETE FROM ' . $q('centre_setting_value'),
             'DELETE FROM ' . $q('global_setting_value'),
+            'DELETE FROM ' . $q('setting_image'),
             'DELETE FROM ' . $q('educational_centre'),
             'DELETE FROM ' . $q('teacher'),
         ];

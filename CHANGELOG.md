@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Encabezado y pie de los informes PDF configurables, para toda la plataforma o por centro: un editor con tablas, campos que rellena la aplicación, dos logotipos y vista previa. Los informes estrenan el encabezado predeterminado, con el centro, el título, el curso y el número de página.
 - Verificación en dos pasos opcional: además de la contraseña, un código de una aplicación del móvil, con códigos de recuperación. Viene desactivada; la habilita Administración en los ajustes globales, donde también puede hacerla obligatoria para quienes administran la plataforma o un centro. El comando `app:two-factor:reset` la desactiva en una cuenta que ha perdido el móvil.
 - Las estancias se pueden ver en Google Calendar, Apple Calendar, Outlook o el móvil: en el calendario, «Verlo en mi calendario» genera una dirección personal que se puede anular. No incluye datos de estudiantes ni de empresas.
 - «Primeros pasos del curso» en Centro educativo: qué falta por preparar en el curso activo, con un enlace a cada tarea. Desaparece al completarla.
@@ -28,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- En los ajustes de un centro y en los personales, «Por defecto» muestra el valor que se aplica de verdad, también si lo ha cambiado la plataforma o el centro.
 - Las listas con viñetas de la información de contacto de una empresa se guardaban como listas numeradas. Las que ya se guardaron así no se pueden distinguir y hay que corregirlas a mano.
 - El botón de exportar las firmas pendientes a Excel daba un error y vuelve a funcionar.
 - La importación de estudiantes fallaba si alguien aparecía en dos filas por estar matriculado en dos unidades; ahora se crea una sola vez y se añade a los dos grupos. Además es más rápida con ficheros grandes.

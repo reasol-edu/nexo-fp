@@ -28,9 +28,20 @@ const ICONS = {
     link: ['1.5', 'M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244'],
     table: ['1.5', 'M3.75 4.5h16.5v15H3.75zm0 5h16.5m-16.5 5h16.5M12 4.5v15'],
     clear: ['1.5', 'M6 18L18 6M6 6l12 12'],
+    restore: ['1.5', 'M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3'],
+    // Heroicons no tiene iconos de edición de tablas: estos siguen su trazo.
+    add_row: ['1.5', 'M3.75 4.5h16.5v6.75H3.75zM12 4.5v6.75m0 3v6m-3-3h6'],
+    add_column: ['1.5', 'M4.5 3.75h6.75v16.5H4.5zM4.5 12h6.75m3 0h6m-3-3v6'],
+    delete_row: ['1.5', 'M3.75 4.5h16.5v6.75H3.75zM12 4.5v6.75M9.75 15l4.5 4.5m0-4.5l-4.5 4.5'],
+    delete_column: ['1.5', 'M4.5 3.75h6.75v16.5H4.5zM4.5 12h6.75M15 9.75l4.5 4.5m0-4.5l-4.5 4.5'],
+    delete_table: ['1.5', 'm14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0'],
+    merge: ['1.5', 'M3.75 4.5h16.5v15H3.75zM6.5 12h4m-1.75-1.75L10.5 12l-1.75 1.75M17.5 12h-4m1.75-1.75L13.5 12l1.75 1.75'],
+    split: ['1.5', 'M3.75 4.5h16.5v15H3.75zM12 4.5v15M9.75 12h-3.5m1.5-1.5L6.25 12l1.5 1.5m6.5-1.5h3.5m-1.5-1.5l1.5 1.5-1.5 1.5'],
+    borders: ['1.5', 'M3.75 3.75h16.5v16.5H3.75zM12 7.5v.01M12 12v.01m0 4.49v.01M7.5 12v.01m9-.01v.01'],
+    no_background: ['1.5', 'M18.364 18.364A9 9 0 0 0 5.636 5.636m12.728 12.728A9 9 0 0 1 5.636 5.636m12.728 12.728L5.636 5.636'],
 };
 
-const icon = (name) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="rich-icon" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="${ICONS[name][0]}" d="${ICONS[name][1]}"/></svg>`;
+export const icon = (name) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="rich-icon" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="${ICONS[name][0]}" d="${ICONS[name][1]}"/></svg>`;
 
 /** La dirección de un enlace tal como se escribe: sin esquema, es una dirección web (salvo que sea un correo). */
 function linkHref(value) {
@@ -181,11 +192,11 @@ export function mountRichText(el, { html = '', placeholder = '', labels: L, onCh
     // Las acciones de tabla solo aparecen con el cursor dentro de una.
     add(icon('table'), L.table, () => chain().insertTable({ rows: 3, cols: 2, withHeaderRow: true }).run());
     tableBar.append(
-        makeTextButton(L.add_row, () => chain().addRowAfter().run()),
-        makeTextButton(L.add_column, () => chain().addColumnAfter().run()),
-        makeTextButton(L.delete_row, () => chain().deleteRow().run()),
-        makeTextButton(L.delete_column, () => chain().deleteColumn().run()),
-        makeTextButton(L.delete_table, () => chain().deleteTable().run()),
+        makeButton(icon('add_row'), L.add_row, () => chain().addRowAfter().run()),
+        makeButton(icon('add_column'), L.add_column, () => chain().addColumnAfter().run()),
+        makeButton(icon('delete_row'), L.delete_row, () => chain().deleteRow().run()),
+        makeButton(icon('delete_column'), L.delete_column, () => chain().deleteColumn().run()),
+        makeButton(icon('delete_table'), L.delete_table, () => chain().deleteTable().run()),
     );
     separator();
     add(icon('clear'), L.clear, () => chain().unsetAllMarks().clearNodes().unsetTextAlign().run());

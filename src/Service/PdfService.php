@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Service\Pdf\PdfLayout;
+use App\Service\Pdf\PdfLayoutRenderer;
 use Mpdf\Config\ConfigVariables;
 use Mpdf\Config\FontVariables;
 use Mpdf\Mpdf;
@@ -17,38 +19,43 @@ class PdfService
     /** Clave de fuente en mPDF: minúsculas y sin espacios, como las que trae el propio mPDF (dejavusans…). */
     private const FONT_NAME = 'sourcesanspro';
 
+    /** Milímetros: a los lados, del borde del papel al encabezado y al pie, y de estos al contenido. */
+    private const int MARGIN_SIDE    = 12;
+    private const int MARGIN_EDGE    = 6;
+    private const int MARGIN_CONTENT = 4;
+    private const int PAGE_WIDTH     = 297;
+
     public function __construct(
         private readonly Environment $twig,
+        private readonly PdfLayoutRenderer $layoutRenderer,
         #[Autowire('%kernel.project_dir%/config/pdf/fonts')]
         private readonly string $fontDir,
     ) {}
 
     /**
+     * Un informe en A4 apaisado con el encabezado y el pie configurados. El contenido empieza y acaba donde ellos le dejan,
+     * midan lo que midan.
+     *
      * @param array<string, mixed> $context
-     * @param array<string, mixed> $options
      * @throws MpdfException
      */
-    public function renderPdf(string $template, array $context, string $filename, array $options = []): Response
+    public function renderPdf(string $template, array $context, string $filename, PdfLayout $layout): Response
     {
-        $html = $this->twig->render($template, $context);
+        $width  = self::PAGE_WIDTH - 2 * self::MARGIN_SIDE;
+        $header = $this->layoutRenderer->render($layout->header, $layout->values, $layout->logos, $width, 9);
+        $footer = $this->layoutRenderer->render($layout->footer, $layout->values, $layout->logos, $width, 8);
 
-        $initialOptions = [
-            'mode'          => 'utf-8',
-            'format'        => 'A4-L',
-            'margin_top'    => 40,
-            'margin_right'  => 12,
-            'margin_bottom' => 20,
-            'margin_left'   => 12,
-            'margin_header' => 4,
-            'margin_footer' => 4,
-        ];
-
-        $currentOptions = array_merge($initialOptions, $this->fontConfig(), $options);
-
-        $mpdf = new Mpdf($currentOptions);
+        $mpdf = $this->newDocument([
+            'margin_top'    => self::MARGIN_EDGE + $this->heightOf($header) + self::MARGIN_CONTENT,
+            'margin_bottom' => self::MARGIN_EDGE + $this->heightOf($footer) + self::MARGIN_CONTENT,
+            'margin_header' => self::MARGIN_EDGE,
+            'margin_footer' => self::MARGIN_EDGE,
+        ]);
 
         $mpdf->SetTitle($filename);
-        $mpdf->WriteHTML($html);
+        $mpdf->SetHTMLHeader($header);
+        $mpdf->SetHTMLFooter($footer);
+        $mpdf->WriteHTML($this->twig->render($template, $context));
 
         $content = $mpdf->Output('', 'S');
 
@@ -56,6 +63,29 @@ class PdfService
             'Content-Type'        => 'application/pdf',
             'Content-Disposition' => 'inline; filename="' . $filename . '"',
         ]);
+    }
+
+    /**
+     * @param array<string, float|int> $margins
+     * @throws MpdfException
+     */
+    private function newDocument(array $margins): Mpdf
+    {
+        return new Mpdf($margins + $this->fontConfig() + [
+            'mode'         => 'utf-8',
+            'format'       => 'A4-L',
+            'margin_left'  => self::MARGIN_SIDE,
+            'margin_right' => self::MARGIN_SIDE,
+        ]);
+    }
+
+    /** Los milímetros que ocupa en vertical, dibujándolo en un documento aparte. */
+    private function heightOf(string $html): float
+    {
+        $mpdf = $this->newDocument(['margin_top' => 0, 'margin_bottom' => 0]);
+        $mpdf->WriteHTML($html);
+
+        return (float) $mpdf->y;
     }
 
     /**

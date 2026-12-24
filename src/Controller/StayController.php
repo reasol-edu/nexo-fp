@@ -24,6 +24,7 @@ use App\Repository\TeacherRepository;
 use App\Repository\TrainingPositionRepository;
 use App\Repository\WorkcenterRepository;
 use App\Service\XlsxExporter;
+use App\Service\Pdf\PdfLayoutBuilder;
 use App\Service\PdfService;
 use App\Service\PositionSnapshot;
 use App\Service\StayNotifier;
@@ -66,6 +67,7 @@ class StayController extends AbstractController
         private readonly TeacherRepository $teachers,
         private readonly TranslatorInterface $translator,
         private readonly PdfService $pdf,
+        private readonly PdfLayoutBuilder $pdfLayout,
         private readonly XlsxExporter $xlsxExporter,
         private readonly StayNotifier $notifier,
         private readonly StayRealtimeNotifier $realtime,
@@ -419,7 +421,7 @@ class StayController extends AbstractController
             'ungrouped_students'   => $ungroupedStudents,
             'student_position_map' => $studentPositionMap,
             'unassigned_positions' => $unassignedPositions,
-        ], $filename);
+        ], $filename, $this->pdfLayout->build($centre, $stay->getName(), $year->getName()));
     }
 
     /** Con prioridad: si no, «/{id}» (app_stays_show), declarada antes, capturaría esta dirección. */

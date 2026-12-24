@@ -1,0 +1,21 @@
+{# La imagen de un ajuste: la que se aplica y los botones para subir otra o quitar la propia.
+   Parámetros: id, key, action, hash ('' si no hay), removable, disabled. #}
+{% if hash %}
+    <img src="{{ path('app_setting_image', {hash: hash}) }}" alt="" class="h-12 max-w-32 rounded border border-gray-200 bg-[#fff] object-contain p-1">
+{% endif %}
+{% if not disabled %}
+    <form method="post" action="{{ action }}" enctype="multipart/form-data" class="flex items-center gap-2">
+        <input type="hidden" name="_token" value="{{ csrf_token('setting_image_' ~ key) }}">
+        <label class="cursor-pointer rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50
+                      focus-within:border-plum-500 focus-within:ring-3 focus-within:ring-plum-500/20">
+            {{ (hash ? 'settings.image.replace' : 'settings.image.upload')|trans({}, 'settings') }}
+            <input id="{{ id }}" type="file" name="image" accept="image/png,image/jpeg" class="sr-only" data-controller="submit-on-change"
+                   aria-label="{{ ('settings.key.' ~ key|replace({'.': '_'}) ~ '.label')|trans({}, 'settings') }}">
+        </label>
+        {% if removable %}
+            <button type="submit" name="remove" value="1" class="py-1.5 text-sm text-red-600 transition-colors hover:text-red-700">
+                {{ 'settings.image.remove'|trans({}, 'settings') }}
+            </button>
+        {% endif %}
+    </form>
+{% endif %}

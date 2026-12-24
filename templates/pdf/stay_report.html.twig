@@ -32,24 +32,12 @@
 <body>
     {% import _self as cells %}
 
-    <htmlpageheader name="stayReportHeader">
-        <div class="page-header">
-            <div class="centre-info">{{ app_name }} · {{ centre.name }} · {{ academic_year.name }}</div>
-            <h1>{{ stay.name }}</h1>
-            <div class="subtitle">{{ stay.familyNames }} · {{ stay.levelSummary }}</div>
-            <div class="meta">
-                {{ stay.startDate|date('d/m/Y') }} – {{ stay.endDate|date('d/m/Y') }}
-                &nbsp;·&nbsp;
-                {{ 'stays.report.generated_at'|trans({}, 'stays') }}: {{ 'now'|date('d/m/Y H:i') }}
-            </div>
-        </div>
-    </htmlpageheader>
-    <sethtmlpageheader name="stayReportHeader" value="on" show-this-page="1" />
-
-    <htmlpagefooter name="stayReportFooter">
-        <div class="pdf-footer">{{ 'stays.report.page_of'|trans({}, 'stays') }}</div>
-    </htmlpagefooter>
-    <sethtmlpagefooter name="stayReportFooter" value="on" />
+    {# El encabezado y el pie de cada página los pone PdfService, según los ajustes. #}
+    <div class="intro">
+        <h1>{{ stay.name }}</h1>
+        <div class="subtitle">{{ stay.familyNames }} · {{ stay.levelSummary }}</div>
+        <div class="meta">{{ stay.startDate|date('d/m/Y') }} – {{ stay.endDate|date('d/m/Y') }}</div>
+    </div>
 
     {# ── Estadísticas ── #}
     <h2>{{ 'stays.report.summary'|trans({}, 'stays') }}</h2>

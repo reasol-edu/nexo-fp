@@ -8,6 +8,7 @@ use App\Entity\CentreSettingValue;
 use App\Entity\EducationalCentre;
 use App\Entity\GlobalSettingValue;
 use App\Entity\SettingDefinition;
+use App\Entity\SettingType;
 use App\Entity\Teacher;
 use App\Entity\TeacherSettingValue;
 use App\Repository\CentreSettingValueRepository;
@@ -16,10 +17,13 @@ use App\Repository\SettingDefinitionRepository;
 use App\Repository\TeacherSettingValueRepository;
 use App\Security\Voter\EducationalCentreVoter;
 use App\Service\AppSettings;
+use App\Service\Pdf\PdfLayoutBuilder;
 use App\Service\TenantContext;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
@@ -53,6 +57,9 @@ class SettingsComponent extends AbstractController
         private readonly TenantContext $tenant,
         private readonly Security $security,
         private readonly AppSettings $appSettings,
+        private readonly PdfLayoutBuilder $pdfLayout,
+        #[Autowire(service: 'html_sanitizer.sanitizer.app.report_layout')]
+        private readonly HtmlSanitizerInterface $layoutSanitizer,
     ) {}
 
     /**
@@ -75,13 +82,14 @@ class SettingsComponent extends AbstractController
      * Returns rows for the current scope, each row containing the definition,
      * the stored raw value (null = not set), lock state and parent-lock origin.
      *
-     * @return list<array{definition: SettingDefinition, storedValue: ?string, effectiveValue: string, isLocked: bool, parentLock: ?string}>
+     * @return list<array{definition: SettingDefinition, storedValue: ?string, inheritedValue: string, effectiveValue: string, isLocked: bool, parentLock: ?string}>
      */
     public function getRows(): array
     {
         $defs          = $this->definitions->findByScope($this->scope);
         $storedMap     = $this->loadStoredMap();
         $parentLockMap = $this->loadParentLockMap();
+        $inheritedMap  = $this->loadInheritedMap();
         $rows          = [];
 
         foreach ($defs as $def) {
@@ -89,13 +97,18 @@ class SettingsComponent extends AbstractController
             $storedValue    = $storedMap[$key] ?? null;
             $stored         = $storedValue?->getValue();
             $parentLockInfo = $parentLockMap[$key] ?? null;
+            $inherited      = $inheritedMap[$key] ?? $def->getDefaultValue();
+            if ($def->getType() === SettingType::Layout && $inherited === '') {
+                $inherited = $this->pdfLayout->defaultFor($key);
+            }
 
             $rows[] = [
                 'definition'     => $def,
                 'storedValue'    => $stored,
+                'inheritedValue' => $inherited,
                 'effectiveValue' => $parentLockInfo !== null
                                         ? $parentLockInfo['value']
-                                        : ($stored ?? $def->getDefaultValue()),
+                                        : ($stored ?? $inherited),
                 'isLocked'       => $storedValue !== null
                                         && method_exists($storedValue, 'isLocked')
                                         && $storedValue->isLocked(),
@@ -117,12 +130,15 @@ class SettingsComponent extends AbstractController
             return;
         }
 
-        $isReset = $value === '' || $value === '__default__';
-        $def     = $this->definitions->findByKeyAndScope($key, $this->scope);
-
-        if ($def === null) {
+        $def = $this->definitions->findByKeyAndScope($key, $this->scope);
+        // Las imágenes tienen sus propios formularios (SettingImageController).
+        if ($def === null || $def->getType() === SettingType::Image) {
             return;
         }
+        if ($def->getType() === SettingType::Layout) {
+            $value = $this->layoutSanitizer->sanitize($value);
+        }
+        $isReset = $value === '' || $value === '__default__';
 
         if ($isReset) {
             $storedEntity = $this->loadStoredMap()[$key] ?? null;
@@ -166,7 +182,34 @@ class SettingsComponent extends AbstractController
         $this->appSettings->invalidate();
     }
 
+    /**
+     * Lo que dice cada marcador en la vista previa del encabezado y el pie de los informes; de los logotipos, su dirección.
+     *
+     * @return array<string, string>
+     */
+    public function getLayoutSample(): array
+    {
+        $sample = $this->pdfLayout->sample($this->scope === 'centre' ? $this->requireCentre() : null);
+        foreach (array_keys(PdfLayoutBuilder::LOGOS) as $marker) {
+            $sample[$marker] = $sample[$marker] === '' ? '' : $this->generateUrl('app_setting_image', ['hash' => $sample[$marker]]);
+        }
+
+        return $sample;
+    }
+
     // ── Private helpers ───────────────────────────────────────────────────────
+
+    /** @return array<string, string> valor que se aplica por clave mientras este nivel no tenga uno propio */
+    private function loadInheritedMap(): array
+    {
+        $values = $this->scope === 'global' ? [] : $this->globalValues->findAllIndexedByKey();
+        $centre = $this->scope === 'teacher' ? $this->tenant->getSelectedCentre() : null;
+        if ($centre !== null) {
+            $values = array_merge($values, $this->centreValues->findByCentreIndexedByKey($centre));
+        }
+
+        return array_map(static fn (GlobalSettingValue|CentreSettingValue $value): string => $value->getValue(), $values);
+    }
 
     private function upsertValue(SettingDefinition $def, string $value): void
     {

@@ -155,7 +155,8 @@ class SettingDefinition
         return match ($this->type) {
             SettingType::Boolean => in_array($value, ['true', 'false'], true),
             SettingType::Integer => $this->isIntValueValid($value),
-            SettingType::String  => $this->isStringValueValid($value),
+            SettingType::String, SettingType::Layout => $this->isStringValueValid($value),
+            SettingType::Image   => false,   // solo se sube (SettingImageController)
         };
     }
 
@@ -200,10 +201,6 @@ class SettingDefinition
     /** Returns the typed default value (int, bool or string). */
     public function getCastedDefaultValue(): mixed
     {
-        return match ($this->type) {
-            SettingType::Boolean => $this->defaultValue === 'true',
-            SettingType::Integer => (int) $this->defaultValue,
-            SettingType::String  => $this->defaultValue,
-        };
+        return $this->type->cast($this->defaultValue);
     }
 }

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Entity\EducationalCentre;
-use App\Entity\SettingType;
 use App\Entity\Teacher;
 use App\Repository\CentreSettingValueRepository;
 use App\Repository\GlobalSettingValueRepository;
@@ -53,11 +52,7 @@ final class AppSettings implements AppSettingsInterface
             ? $this->globalMap[$key]->getValue()
             : $definition->getDefaultValue();
 
-        return match ($definition->getType()) {
-            SettingType::Boolean => $raw === 'true',
-            SettingType::Integer => (int) $raw,
-            SettingType::String  => $raw,
-        };
+        return $definition->getType()->cast($raw);
     }
 
     public function getForTeacher(string $key, Teacher $teacher): mixed
@@ -79,11 +74,7 @@ final class AppSettings implements AppSettingsInterface
             default                       => $definition->getDefaultValue(),
         };
 
-        return match ($definition->getType()) {
-            SettingType::Boolean => $raw === 'true',
-            SettingType::Integer => (int) $raw,
-            SettingType::String  => $raw,
-        };
+        return $definition->getType()->cast($raw);
     }
 
     public function getForCentre(string $key, EducationalCentre $centre): mixed
@@ -127,11 +118,7 @@ final class AppSettings implements AppSettingsInterface
             default                       => $definition->getDefaultValue(),
         };
 
-        return match ($definition->getType()) {
-            SettingType::Boolean => $raw === 'true',
-            SettingType::Integer => (int) $raw,
-            SettingType::String  => $raw,
-        };
+        return $definition->getType()->cast($raw);
     }
 
     public function invalidate(): void
@@ -166,11 +153,7 @@ final class AppSettings implements AppSettingsInterface
                 default                       => $definition->getDefaultValue(),
             };
 
-            $this->resolved[$key] = match ($definition->getType()) {
-                SettingType::Boolean => $raw === 'true',
-                SettingType::Integer => (int) $raw,
-                SettingType::String  => $raw,
-            };
+            $this->resolved[$key] = $definition->getType()->cast($raw);
         }
     }
 

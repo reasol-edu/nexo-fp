@@ -26,7 +26,7 @@ class CentreSettingValue
     #[ORM\JoinColumn(nullable: false)]
     private EducationalCentre $centre;
 
-    #[ORM\Column(length: 255)]
+    #[ORM\Column(type: 'text')]
     private string $value;
 
     #[ORM\Column]

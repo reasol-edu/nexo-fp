@@ -1,0 +1,27 @@
+{# Editor del encabezado o el pie de los informes (report_layout_controller.js), con su vista previa.
+   Parámetros: id, key, label, value, inherited (al que vuelve «Restaurar»), sample (marcador => texto), disabled. #}
+{% set labels = {editor: label} %}
+{% for name in ['toolbar', 'bold', 'italic', 'underline', 'left', 'center', 'right', 'table', 'add_row', 'add_column', 'delete_row', 'delete_column', 'delete_table'] %}
+    {% set labels = labels|merge({(name): ('rich_text.' ~ name)|trans}) %}
+{% endfor %}
+{% for name in ['color', 'size', 'size_auto', 'field', 'merge', 'split', 'borders', 'background', 'no_background', 'restore', 'logo_missing'] %}
+    {% set labels = labels|merge({(name): ('layout.editor.' ~ name)|trans({}, 'settings')}) %}
+{% endfor %}
+{% set fields = {} %}
+{% for name in sample|keys %}
+    {% set fields = fields|merge({(name): ('layout.field.' ~ name)|trans({}, 'settings')}) %}
+{% endfor %}
+{# data-live-ignore: al guardar, el componente se vuelve a dibujar y no debe rehacer el editor. #}
+<div id="{{ id }}" class="w-full min-w-0" data-live-ignore
+     data-controller="report-layout"
+     data-report-layout-key-value="{{ key }}"
+     data-report-layout-labels-value="{{ labels|json_encode }}"
+     data-report-layout-fields-value="{{ fields|json_encode }}"
+     data-report-layout-sample-value="{{ sample|json_encode }}"
+     data-report-layout-html-value="{{ value }}"
+     data-report-layout-inherited-value="{{ inherited }}"
+     data-report-layout-disabled-value="{{ disabled ? 'true' : 'false' }}">
+    <div data-report-layout-target="editor"></div>
+    <p class="mb-1 mt-3 text-xs font-medium text-gray-600">{{ 'layout.editor.preview'|trans({}, 'settings') }}</p>
+    <div class="overflow-hidden rounded-lg border border-gray-200 bg-[#fff] p-2" data-report-layout-target="preview"></div>
+</div>

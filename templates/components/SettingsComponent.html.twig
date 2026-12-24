@@ -22,7 +22,8 @@
             {# Cuando hay candado padre, el control muestra el valor heredado de arriba #}
             {% set displayValue = parentLock is not null ? effective : stored %}
 
-            <li class="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:gap-6
+            {% set isLayout = def.type.value == 'layout' %}
+            <li class="flex flex-col gap-3 px-6 py-4 {{ isLayout ? '' : 'sm:flex-row sm:items-center sm:gap-6' }}
                         {{ parentLock is not null ? 'opacity-60' : '' }}">
 
                 {# ── Label + description ── #}
@@ -48,9 +49,30 @@
                 </div>
 
                 {# ── Control ── #}
+                {% if isLayout %}
+                    {{ include('components/_report_layout_editor.html.twig', {
+                        id: 'setting-' ~ keySlug,
+                        key: key,
+                        label: ('settings.key.' ~ keySlug ~ '.label')|trans({}, 'settings'),
+                        value: effective ?: row.inheritedValue,
+                        inherited: row.inheritedValue,
+                        sample: this.layoutSample,
+                        disabled: parentLock is not null,
+                    }, with_context = false) }}
+                {% endif %}
                 <div class="flex items-center gap-3 shrink-0">
 
-                    {% if def.type.value == 'boolean' %}
+                    {% if isLayout %}
+                    {% elseif def.type.value == 'image' %}
+                        {{ include('components/_setting_image.html.twig', {
+                            id: 'setting-' ~ keySlug,
+                            key: key,
+                            action: path(scope == 'global' ? 'app_admin_settings_image' : 'app_educational_centre_settings_image', {key: key}),
+                            hash: effective,
+                            removable: stored is not null,
+                            disabled: parentLock is not null,
+                        }, with_context = false) }}
+                    {% elseif def.type.value == 'boolean' %}
                         <select
                             aria-label="{{ ('settings.key.' ~ keySlug ~ '.label')|trans({}, 'settings')|e('html_attr') }}"
                             class="rounded-lg border border-gray-200 bg-gray-50 py-1.5 pl-3 pr-8 text-sm text-gray-900

@@ -35,3 +35,25 @@ framework:
                     - mailto
                 with_attribute_sanitizers:
                     - App\HtmlSanitizer\RichTextAlignAttributeSanitizer
+
+            # El encabezado y el pie de los informes (assets/controllers/report_layout_controller.js): tablas con celdas
+            # combinadas y algo de formato en línea. Los logotipos son marcadores ({logo}): no se admite ninguna imagen.
+            app.report_layout:
+                allow_safe_elements: false
+                max_input_length: 60000
+                allow_elements:
+                    table: []
+                    colgroup: []
+                    col: [style]
+                    tbody: []
+                    tr: []
+                    td: [style, colspan, rowspan, colwidth]
+                    th: [style, colspan, rowspan, colwidth]
+                    p: [style]
+                    br: []
+                    strong: []
+                    em: []
+                    u: []
+                    span: [style]
+                with_attribute_sanitizers:
+                    - App\HtmlSanitizer\ReportLayoutAttributeSanitizer

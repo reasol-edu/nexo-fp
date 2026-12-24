@@ -22,7 +22,7 @@ class GlobalSettingValue
     #[ORM\JoinColumn(nullable: false)]
     private SettingDefinition $definition;
 
-    #[ORM\Column(length: 255)]
+    #[ORM\Column(type: 'text')]
     private string $value;
 
     #[ORM\Column]

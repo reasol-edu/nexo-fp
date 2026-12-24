@@ -47,6 +47,7 @@ return [
     '@tiptap/extension-table' => ['version' => '3.35.0'],
     '@tiptap/extension-text' => ['version' => '3.35.0'],
     '@tiptap/extension-text-align' => ['version' => '3.35.0'],
+    '@tiptap/extension-text-style' => ['version' => '3.35.0'],
     '@tiptap/extension-underline' => ['version' => '3.35.0'],
     '@tiptap/extensions' => ['version' => '3.35.0'],
     '@tiptap/pm/commands' => ['version' => '3.35.0'],

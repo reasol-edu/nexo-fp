@@ -44,10 +44,39 @@ restablecerse al valor por defecto.
 | `backup.auto_keep_weekly` | Entero (0–52) | Global | Copias automáticas semanales que se conservan: la más reciente de cada una de las últimas semanas con copia. `0` ninguna (por defecto 4) |
 | `backup.auto_keep_monthly` | Entero (0–36) | Global | Copias automáticas mensuales que se conservan: la más reciente de cada uno de los últimos meses con copia. `0` ninguna (por defecto 3) |
 | `backup.auto_max_size_mb` | Entero (0–1048576) | Global | Espacio máximo, en MB, que pueden ocupar entre todas las copias automáticas: si se supera, se borran las más antiguas (la más reciente se conserva siempre). `0` sin límite (por defecto 0) |
+| `reports.header_logos`, `reports.header` | Editor | Global, centro | [Encabezado de los informes](#encabezado-y-pie-de-los-informes), con y sin logotipos |
+| `reports.footer` | Editor | Global, centro | [Pie de los informes](#encabezado-y-pie-de-los-informes) |
+| `reports.logo`, `reports.logo_administration` | Imagen | Global, centro | Logotipos del centro y de la administración educativa para los informes |
 | `security.two_factor` | Booleano | Global | Permitir que cada docente active la [verificación en dos pasos](24-administracion-global.md#verificacion-en-dos-pasos) en su perfil (por defecto desactivado) |
 | `security.two_factor_admins` | Booleano | Global | Exigir la verificación en dos pasos a los administradores de la plataforma y de los centros (por defecto desactivado). Solo se aplica con `security.two_factor` activado |
 | `updates.check_enabled` | Booleano | Global | Avisar en el panel de Administración cuando se publica una versión nueva (por defecto activado). El servidor lo consulta en GitHub como mucho una vez al día; no envía datos de la instalación ni actualiza nada |
 | `maintenance.enabled` | Booleano | Global | **Modo mantenimiento** (por defecto desactivado). Con él activado solo los administradores globales pueden usar la aplicación, también si usan «Acceder como»: el resto del profesorado ve una página de mantenimiento (código 503) y la pantalla de inicio de sesión lo avisa. Los administradores ven una franja que les recuerda que está activado. Los avisos por correo y las demás tareas automáticas siguen funcionando |
+
+## Encabezado y pie de los informes
+
+Todos los informes PDF llevan el mismo encabezado y el mismo pie en cada página. La administración global los
+define para toda la plataforma y cada centro puede cambiar los suyos.
+
+Los **logotipos** son dos: el del centro y el de la administración educativa. Se admiten imágenes PNG o JPEG
+de hasta 2 MB y 2000 píxeles de lado; se reducen solas al hueco que tengan. En cuanto hay alguno se usa el
+encabezado **con logotipos**; si no hay ninguno, el encabezado **sin logotipos**.
+
+El encabezado y el pie se escriben en un editor que guarda los cambios solo, con una **vista previa** debajo
+que imita la página:
+
+- **Insertar campo…** añade un dato que la aplicación rellena al generar el informe: `{title}` (título del
+  informe), `{centre_name}`, `{city}`, `{academic_year}`, `{current_date}`, `{current_time}`, `{page}` (número
+  de página), `{pages}` (total), `{logo}` (logotipo del centro) y `{logo2}` (el de la administración).
+- Con el cursor dentro de una tabla aparecen sus botones: añadir y eliminar filas y columnas, combinar y
+  dividir celdas, poner o quitar las líneas y elegir el fondo. El ancho de las columnas se cambia
+  arrastrando su borde.
+- **Restaurar el predeterminado**, la flecha del final de la barra, quita lo que hayas escrito y vuelve al de
+  la plataforma o, si esta no tiene uno propio, al que trae la aplicación.
+
+Al pasar el ratón por cada botón aparece su nombre.
+
+No hay que ajustar márgenes: el contenido del informe empieza donde acaba el encabezado, tenga la altura que
+tenga.
 
 ## Modo mantenimiento
 
