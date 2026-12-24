@@ -97,7 +97,7 @@
 
 </div>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
     const boxes = Array.from(document.querySelectorAll('.js-company-box'));
     const counter = document.getElementById('company-count');

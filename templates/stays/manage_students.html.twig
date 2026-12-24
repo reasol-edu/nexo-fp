@@ -169,7 +169,7 @@
 
 </div>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
     const T_SELECT_ALL   = '{{ 'stays.students.select_all'|trans({}, 'stays')|e('js') }}';
     const T_DESELECT_ALL = '{{ 'stays.students.deselect_all'|trans({}, 'stays')|e('js') }}';

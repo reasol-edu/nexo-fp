@@ -5,27 +5,18 @@ one, which is deferred deliberately, not overlooked.
 
 ## Open: Content-Security-Policy (M-1, partial)
 
-`SecurityHeadersSubscriber` already sends the part of the policy that does not touch scripts or styles
-(`frame-ancestors`, `base-uri`). The `script-src`/`style-src` part is not yet implemented. It was deferred because three
-frontend libraries have non-trivial requirements under CSP that need separate validation before
-the header can be turned on:
+`SecurityHeadersSubscriber` enforces `frame-ancestors` and `base-uri`, and sends the full policy
+(`App\Security\ContentSecurityPolicy`: per-request nonce, `strict-dynamic`, no other origins except the Mercure hub) as
+`Content-Security-Policy-Report-Only`. Browsers block nothing and report to `/csp-report`, which logs on the `csp`
+channel (in production, stderr) without query strings.
 
-- **Symfony UX Live Components** — may require `'unsafe-eval'` or nonces for the
-  component/morphdom scripts.
-- **Tiptap** (rich-text editor) — injects its own `<style>` and inline alignment, so it needs
-  `'unsafe-inline'` in `style-src`.
-- **TomSelect** (autocomplete widget) — may inject inline styles.
+### To make it binding
 
-### Before implementing CSP
-
-1. Audit blocked-by-CSP errors in DevTools Console using a `Content-Security-Policy-Report-Only`
-   policy first.
-2. Add the header in `report-only` mode first, in `docker/Caddyfile`, `dist/Caddyfile`, and
-   `public/.htaccess` (for Plesk/Apache deployments).
-3. Evaluate whether nonces are viable (Symfony's Twig `csp_nonce()`) or whether hashes are needed
-   instead.
-4. Only switch to the enforcing header once there are no violations.
-5. Document the change in `CHANGELOG.md` under `### Security`.
+1. Check the `csp` log of a real installation over a few weeks of use. Reports whose source is a browser extension are
+   noise.
+2. In `SecurityHeadersSubscriber`, send `ContentSecurityPolicy::header()` as `Content-Security-Policy`, replacing the
+   short one. Do not set it in the web servers: they cannot know the nonce.
+3. Document the change in `CHANGELOG.md` under `### Security`.
 
 ## Closed findings (for reference — no action needed)
 

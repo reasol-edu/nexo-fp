@@ -236,13 +236,14 @@
                 </svg>
                 Volver al inicio
             </a>
-            <button type="button" onclick="history.back()" class="btn-ghost">
+            <button type="button" id="page-action" class="btn-ghost">
                 Volver atrás
             </button>
         </div>
     </main>
 
-    <script>
+    <script nonce="{{ csp_nonce() }}">
+    document.getElementById('page-action').addEventListener('click', function () { history.back(); });
     (function () {
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         var orbs = document.querySelectorAll('.orb[data-speed]');

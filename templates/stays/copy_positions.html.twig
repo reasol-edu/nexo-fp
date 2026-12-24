@@ -99,7 +99,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
     const boxes = Array.from(document.querySelectorAll('.js-copy-box'));
     const all = document.getElementById('copy-all');

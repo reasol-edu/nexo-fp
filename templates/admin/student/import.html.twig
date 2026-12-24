@@ -58,7 +58,7 @@
                     </span>
                 </label>
                 <input type="file" id="csv" name="csv" accept=".csv,text/csv" class="sr-only hidden"
-                       onchange="document.getElementById('csv-filename').textContent = this.files[0]?.name ?? '{{ 'students.import.no_file_chosen'|trans({}, 'admin') }}'">
+                       data-controller="filename" data-filename-output-value="csv-filename">
             </div>
 
             <div class="flex items-center justify-between pt-2">

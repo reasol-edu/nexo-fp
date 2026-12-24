@@ -70,7 +70,7 @@
                 <input type="file" id="xlsx" name="xlsx"
                        accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                        class="sr-only hidden"
-                       onchange="document.getElementById('xlsx-filename').textContent = this.files[0]?.name ?? '{{ 'companies.import.no_file_chosen'|trans({}, 'companies')|e('js') }}'">
+                       data-controller="filename" data-filename-output-value="xlsx-filename">
             </div>
 
             <div class="flex items-center justify-between pt-2">

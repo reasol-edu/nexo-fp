@@ -10,6 +10,11 @@ framework:
             policy: sliding_window
             limit: 60
             interval: '1 minute'
+        # Avisos de la Content-Security-Policy (por IP): una página puede generar varios
+        csp_report:
+            policy: sliding_window
+            limit: 60
+            interval: '1 minute'
         # Correo de prueba de Administración → Estado del sistema (por administrador)
         admin_test_email:
             policy: fixed_window

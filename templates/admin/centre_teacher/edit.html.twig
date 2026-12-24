@@ -74,7 +74,7 @@
 </div>
 
 {% if all_groups is not empty %}
-<script type="module">
+<script type="module" nonce="{{ csp_nonce() }}">
 import TomSelect from 'tom-select';
 
 const el = document.getElementById('group_ids');

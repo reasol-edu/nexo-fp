@@ -62,6 +62,7 @@ return [
     '@tiptap/pm/view' => ['version' => '3.35.0'],
     '@tiptap/starter-kit' => ['version' => '3.35.0'],
     'app' => ['path' => './assets/app.js', 'entrypoint' => true],
+    'es-module-shims' => ['version' => '2.8.4'],
     'linkifyjs' => ['version' => '4.4.0'],
     'orderedmap' => ['version' => '2.1.1'],
     'prosemirror-commands' => ['version' => '1.7.2'],

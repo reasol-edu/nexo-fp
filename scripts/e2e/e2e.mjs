@@ -679,6 +679,14 @@ const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
 const page = await ctx.newPage();
 const jsErrors = [];
 page.on('pageerror', (e) => jsErrors.push(e.message));
+// Lo que bloquearía la Content-Security-Policy en observación (la barra de depuración de Symfony no cuenta).
+const cspViolations = new Set();
+await ctx.exposeFunction('reportCspViolation', (v) => cspViolations.add(v));
+await ctx.addInitScript(() => document.addEventListener('securitypolicyviolation', (e) => {
+  if (!`${e.blockedURI} ${e.sourceFile}`.includes('_wdt') && !`${e.blockedURI} ${e.sourceFile}`.includes('_profiler')) {
+    window.reportCspViolation(`${e.effectiveDirective} ${e.blockedURI} en ${location.pathname.replace(/[0-9a-f-]{36}/g, '…')} (${e.sourceFile}:${e.lineNumber})`);
+  }
+}));
 
 await page.goto(`${BASE}/login`, { waitUntil: 'networkidle' });
 await page.fill('input[name="_username"]', 'admin');
@@ -722,6 +730,15 @@ for (const [name, target] of A11Y_PAGES) {
     });
     assert(overflow.width <= 1, `la página desborda horizontalmente ${overflow.width}px: ${overflow.culprits.join(' | ')}`);
   });
+}
+
+// De todas las páginas recorridas hasta aquí, sea cual sea el filtro.
+const label = 'Content-Security-Policy: nada de lo recorrido la incumple';
+if (cspViolations.size === 0) {
+  console.log('✅', label);
+} else {
+  failures.push(label);
+  console.error('❌', label, '—', [...cspViolations].slice(0, 10).join('\n   '));
 }
 
 // Usabilidad móvil (solo informa, no falla): objetivos táctiles pequeños y campos que provocan zoom en iOS.

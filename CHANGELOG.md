@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- El panel de Administración avisa cuando se publica una versión nueva. El servidor lo consulta en GitHub como mucho una vez al día, sin enviar datos de la instalación, y se puede desactivar con el ajuste global «Avisar de versiones nuevas».
 - Al elegir una contraseña se ve qué requisitos cumple mientras se escribe.
 - Los formularios de estancias, puestos, empresas y perfil avisan si se va a salir con cambios sin guardar.
 - Cambio de contraseña obligatorio en el primer acceso. Se aplica al usuario `admin` inicial, también en las instalaciones ya existentes que conserven la contraseña `admin`, y Administración puede exigirlo a cualquier docente con acceso por contraseña (activado por defecto en las cuentas nuevas).
@@ -36,6 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- En Ubuntu Server, la instalación y la actualización comprueban la suma SHA-256 del paquete antes de usarlo, y el script de actualización se renueva solo con cada versión. Quien tenga activado el despliegue continuo debe volver a ejecutar `setup-update-timer.sh` una vez: el script se guardaba en una carpeta en la que puede escribir la aplicación, y se ejecuta como administrador del sistema.
+- Política de seguridad de contenidos estricta para los scripts, de momento solo en observación: no bloquea nada y deja en el registro del servidor lo que bloquearía. Además, ya no se carga ningún fichero de otros dominios.
 - La información de contacto de una empresa ya no puede llevar estilos ocultos: manipulando el formulario se podían guardar y alteraban el aspecto de la ficha y del historial para quien los abriera.
 - «Cerrar sesión» y «Acceder como» (la suplantación de los administradores globales) son ahora botones protegidos: otra página web ya no puede cerrarle la sesión a nadie ni activar la suplantación con un enlace. Los enlaces antiguos dejan de funcionar.
 - Aislamiento entre centros: la dirección de un centro ya no puede abrir, editar ni eliminar estudiantes de otro conociendo su identificador, ni asignar como tutor o docente de enlace a alguien ajeno al centro. Un estudiante que está en dos centros no se puede eliminar desde uno de ellos.

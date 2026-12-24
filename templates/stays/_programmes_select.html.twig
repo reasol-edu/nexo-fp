@@ -35,7 +35,7 @@
     {% endif %}
 </div>
 
-<script type="module">
+<script type="module" nonce="{{ csp_nonce() }}">
 import TomSelect from 'tom-select';
 
 const el = document.getElementById('programme_year_ids');

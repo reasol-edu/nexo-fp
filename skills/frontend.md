@@ -60,5 +60,12 @@ Thin client-side behaviors, each a small, focused controller:
 
 ## CSP-relevant frontend quirks
 
-Three frontend libraries have non-trivial requirements under a strict Content-Security-Policy —
-relevant if you ever touch CSP headers. See [`skills/security-notes.md`](security-notes.md).
+The full policy is sent in report-only mode; pages must already comply, because it will become binding:
+
+- Every `<script>` carries `nonce="{{ csp_nonce() }}"`. No `onclick=`-style attributes: use a Stimulus controller.
+- Nothing is loaded from another origin. `es-module-shims` is in `importmap.php` on purpose: without it AssetMapper
+  loads the polyfill from `ga.jspm.io`.
+- Inline `style` attributes are allowed (Tiptap, TomSelect and Live Components need them).
+
+`ContentSecurityPolicyTest` checks the templates and the browser suite fails if any visited page violates it. See
+[`skills/security-notes.md`](security-notes.md).
