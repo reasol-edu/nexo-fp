@@ -225,6 +225,7 @@ centre.flash.delete_error: 'No se puede eliminar este centro porque tiene datos 
 
 # Errores de validación de curso académico
 year.error.name_required: 'El nombre es obligatorio.'
+year.error.name_too_long: 'El nombre no puede tener más de 50 caracteres.'
 
 # Flash de curso académico
 year.flash.added: 'Curso académico añadido correctamente.'
@@ -346,6 +347,7 @@ centre_teachers.substitution.end_confirm: '%name% recuperará lo que pasó a %su
 centre_teachers.substitution.back: 'Volver al listado'
 centre_teachers.substitution.flash.started: '%substitute% sustituye a %name% desde hoy.'
 centre_teachers.substitution.flash.ended: 'Ha terminado la sustitución de %name% por %substitute%.'
+centre_teachers.substitution.flash.conflict: 'No se ha guardado nada, porque alguien ha cambiado a la vez uno de los puestos afectados. Vuelve a intentarlo.'
 centre_teachers.substitution.flash.permanent: '%substitute% se queda con lo que tenía %name%.'
 
 centre_teachers.add.title: 'Añadir docente al curso'

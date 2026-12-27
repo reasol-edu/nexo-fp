@@ -8,11 +8,15 @@ use App\Entity\AcademicYear;
 use App\Entity\EducationalCentre;
 use App\Entity\PersonName;
 use App\Entity\ProfessionalFamily;
+use App\Entity\Stay;
 use App\Entity\Teacher;
 use App\Entity\TeacherSubstitution;
+use App\Entity\TrainingPosition;
 use App\Repository\ProfessionalFamilyRepository;
 use App\Repository\TeacherSubstitutionRepository;
 use App\Tests\Integration\ControllerTestCase;
+use Doctrine\ORM\Event\OnFlushEventArgs;
+use Doctrine\ORM\Events;
 
 /** Las pantallas de sustitución y las que terminan una: quitar del curso, cambiar de curso y eliminar la cuenta. */
 class TeacherSubstitutionTest extends ControllerTestCase
@@ -148,6 +152,40 @@ class TeacherSubstitutionTest extends ControllerTestCase
         self::assertSelectorTextContains('body', 'Han terminado 1 sustitución(es) de docentes del curso anterior.');
         self::assertCount(0, $this->open());
         $this->assertHead($this->titular);
+    }
+
+    public function testAConflictWithAnotherEditionIsExplained(): void
+    {
+        $stay = (new Stay())->setName('En curso')->setAcademicYear($this->year)
+            ->setStartDate(new \DateTimeImmutable('-1 day'))->setEndDate(new \DateTimeImmutable('+1 day'));
+        $position = (new TrainingPosition())->setStay($stay)->setAcademicTutor($this->titular);
+        $this->persist($stay, $position);
+        $this->loginAs($this->admin);
+        $this->client->request('GET', $this->url('/' . $this->titular->getId()->toRfc4122() . '/sustituir'));
+
+        // Alguien guarda el puesto justo después de que se lea: en la base de datos ya hay otra versión.
+        $this->em->getEventManager()->addEventListener(Events::onFlush, new class {
+            public function onFlush(OnFlushEventArgs $args): void
+            {
+                $args->getObjectManager()->getConnection()->executeStatement('UPDATE training_position SET version = version + 1');
+            }
+        });
+        $this->client->submitForm('Empezar la sustitución', ['substitute' => $this->substitute->getId()->toRfc4122()]);
+
+        self::assertResponseRedirects($this->url());
+        self::assertSame(0, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM teacher_substitution'));
+    }
+
+    public function testATooLongYearNameIsExplained(): void
+    {
+        $this->substitution();
+        $this->loginAs($this->admin);
+        $this->client->request('GET', '/admin/centros/' . $this->centre->getId()->toRfc4122() . '/siguiente-curso');
+
+        $this->client->submitForm('Preparar curso', ['name' => str_repeat('a', 51), 'activate' => true]);
+
+        self::assertSelectorTextContains('body', 'El nombre no puede tener más de 50 caracteres.');
+        self::assertCount(1, $this->open());
     }
 
     public function testDeletingTheSubstituteAccountGivesEverythingBack(): void

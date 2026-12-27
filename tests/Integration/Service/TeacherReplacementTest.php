@@ -22,10 +22,15 @@ use App\Repository\TeacherRepository;
 use App\Repository\TeacherSubstitutionRepository;
 use App\Service\AcademicYearRollover;
 use App\Service\ImportOptions;
+use App\Service\StayRealtimeNotifier;
 use App\Service\SubstitutionItem;
 use App\Service\TeacherReplacement;
 use App\Service\TeacherReplacementException;
 use App\Tests\Integration\RepositoryTestCase;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Symfony\Component\Mercure\Jwt\StaticTokenProvider;
+use Symfony\Component\Mercure\MockHub;
+use Symfony\Component\Mercure\Update;
 
 class TeacherReplacementTest extends RepositoryTestCase
 {
@@ -175,6 +180,122 @@ class TeacherReplacementTest extends RepositoryTestCase
         self::assertTrue($this->group->getTeachers()->contains($this->other));
     }
 
+    public function testHoursOfTwoReplacedTeachersGoBackToEachOne(): void
+    {
+        $this->persist(
+            new StayTeacherHours($this->current, $this->group, $this->titular, 5),
+            new StayTeacherHours($this->current, $this->group, $this->other, 4),
+            new StayTeacherHours($this->current, $this->group, $this->substitute, 3),
+        );
+        $first  = $this->start();
+        $second = $this->replacement->start($this->other, $this->substitute, $this->year);
+
+        $breakdown = $this->replacement->breakdown($first);
+        self::assertSame([5], self::hoursOf($breakdown['returned']));
+        self::assertSame([7], self::hoursOf($breakdown['kept']));
+        // El grupo lo tiene también por el otro docente: no lo perderá.
+        self::assertNotContains('teacher', self::kinds($this->withSharedGroup($first)['returned']));
+
+        $this->replacement->end($first);
+        $this->replacement->end($second);
+
+        $hours = $this->hoursIn($this->current);
+        self::assertSame(5, $hours[$this->hoursKey($this->titular)] ?? null);
+        self::assertSame(4, $hours[$this->hoursKey($this->other)] ?? null);
+        self::assertSame(3, $hours[$this->hoursKey($this->substitute)] ?? null);
+    }
+
+    public function testHoursKeptForGoodAreNotGivenToTheOtherReplacedTeacher(): void
+    {
+        $this->persist(
+            new StayTeacherHours($this->current, $this->group, $this->titular, 5),
+            new StayTeacherHours($this->current, $this->group, $this->other, 4),
+        );
+        $this->start();
+        $second = $this->replacement->start($this->other, $this->substitute, $this->year);
+
+        $this->replacement->endForLeaver($this->titular, $this->year);
+        $this->replacement->end($second);
+
+        $hours = $this->hoursIn($this->current);
+        self::assertSame(4, $hours[$this->hoursKey($this->other)] ?? null);
+        self::assertSame(5, $hours[$this->hoursKey($this->substitute)] ?? null);
+    }
+
+    public function testAPositionGoesBackToTheLastTeacherItWasReceivedFrom(): void
+    {
+        $position = $this->position($this->current, $this->titular);
+        $first    = $this->start();
+        $position->setAcademicTutor($this->other);
+        $this->flush();
+        $second = $this->replacement->start($this->other, $this->substitute, $this->year);
+
+        $this->replacement->end($first);
+        self::assertSame($this->substitute, $position->getAcademicTutor());
+        $this->replacement->end($second);
+        self::assertSame($this->other, $position->getAcademicTutor());
+    }
+
+    public function testARestoredPositionIsAlsoReturned(): void
+    {
+        $former       = $this->position($this->current, $this->titular);
+        $formerId     = $former->getId()->toRfc4122();
+        $substitution = $this->start();
+        $this->em->remove($former);
+        $this->flush();
+
+        $restored = $this->position($this->current, $this->substitute);
+        $this->replacement->positionRestored($formerId, $restored);
+        $this->flush();
+        $this->replacement->end($substitution);
+
+        self::assertSame($this->titular, $restored->getAcademicTutor());
+    }
+
+    public function testStaysAreAnnouncedOnceEverythingIsSaved(): void
+    {
+        $this->persist(new StayTeacherHours($this->current, $this->group, $this->titular, 6));
+        $published = [];
+        $hub       = new MockHub('http://localhost', new StaticTokenProvider(''), function (Update $update) use (&$published): string {
+            $published[] = [$update->getTopics()[0], $this->em->getConnection()->isTransactionActive()];
+
+            return '';
+        });
+        $replacement = $this->replacementWith(new StayRealtimeNotifier($hub));
+
+        $replacement->atomically(function () use ($replacement, &$published): void {
+            $replacement->start($this->titular, $this->substitute, $this->year);
+            self::assertSame([], $published);
+        });
+        self::assertSame([['stay/' . $this->current->getId()->toRfc4122(), false]], $published);
+
+        $published = [];
+        try {
+            $replacement->atomically(function () use ($replacement): void {
+                $replacement->endForLeaver($this->substitute, $this->year);
+                throw new \LogicException('algo falla después');
+            });
+            self::fail('La excepción tenía que salir.');
+        } catch (\LogicException) {
+        }
+        self::assertSame([], $published);
+    }
+
+    public function testAFailedRolloverLeavesSubstitutionsOpen(): void
+    {
+        $this->start();
+
+        /** @var AcademicYearRollover $rollover */
+        $rollover = self::getContainer()->get(AcademicYearRollover::class);
+        try {
+            $rollover->rollOver($this->year, $this->year->getName(), false, new ImportOptions(), false, true); // nombre repetido
+            self::fail('El curso repetido tenía que fallar.');
+        } catch (UniqueConstraintViolationException) {
+        }
+
+        self::assertSame(1, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM teacher_substitution WHERE ended_on IS NULL'));
+    }
+
     public function testInvalidSubstitutionsAreRejected(): void
     {
         $outsider = $this->teacher('Ajena');
@@ -302,6 +423,42 @@ class TeacherReplacementTest extends RepositoryTestCase
         $repository = self::getContainer()->get(StayTeacherHoursRepository::class);
 
         return $repository->findHoursByStay($stay)[$this->group->getId()->toRfc4122()] ?? [];
+    }
+
+    /**
+     * El desglose de una sustitución cuando otro docente al que también se sustituye imparte el mismo grupo.
+     *
+     * @return array{returned: list<SubstitutionItem>, kept: list<SubstitutionItem>}
+     */
+    private function withSharedGroup(TeacherSubstitution $substitution): array
+    {
+        $this->group->addTeacher($this->other);
+        $this->flush();
+
+        return $this->replacement->breakdown($substitution);
+    }
+
+    /** El servicio con otro notificador y el resto de sus dependencias de verdad. */
+    private function replacementWith(StayRealtimeNotifier $notifier): TeacherReplacement
+    {
+        $dependencies = [];
+        foreach ((new \ReflectionMethod(TeacherReplacement::class, '__construct'))->getParameters() as $parameter) {
+            $type = $parameter->getType();
+            self::assertInstanceOf(\ReflectionNamedType::class, $type);
+            $dependencies[] = $type->getName() === StayRealtimeNotifier::class ? $notifier : self::getContainer()->get($type->getName());
+        }
+
+        return (new \ReflectionClass(TeacherReplacement::class))->newInstanceArgs($dependencies);
+    }
+
+    /**
+     * @param list<SubstitutionItem> $items
+     *
+     * @return list<int>
+     */
+    private static function hoursOf(array $items): array
+    {
+        return array_values(array_filter(array_map(static fn (SubstitutionItem $i): ?int => $i->hours, $items)));
     }
 
     /**

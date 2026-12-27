@@ -17,6 +17,7 @@ use App\Service\ImportOptions;
 use App\Service\TeacherReplacement;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\OptimisticLockException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -286,23 +287,31 @@ class EducationalCentreController extends AbstractController
 
             if ($values['name'] === '') {
                 $errors['name'] = $this->t('year.error.name_required');
+            } elseif (mb_strlen($values['name']) > 50) {
+                $errors['name'] = $this->t('year.error.name_too_long');
             } elseif ($this->years->existsByCentreAndName($centre, $values['name'])) {
                 $errors['name'] = $this->t('year.rollover.name_taken');
             }
 
             if ($errors === []) {
-                $result = $this->rollover->rollOver(
-                    $source,
-                    $values['name'],
-                    $values['copy_offer'],
-                    new ImportOptions(
-                        importHeads: $values['copy_heads'],
-                        importTutors: $values['copy_tutors'],
-                        importTeachers: $values['copy_teachers'],
-                    ),
-                    $values['copy_members'],
-                    $values['activate'],
-                );
+                try {
+                    $result = $this->rollover->rollOver(
+                        $source,
+                        $values['name'],
+                        $values['copy_offer'],
+                        new ImportOptions(
+                            importHeads: $values['copy_heads'],
+                            importTutors: $values['copy_tutors'],
+                            importTeachers: $values['copy_teachers'],
+                        ),
+                        $values['copy_members'],
+                        $values['activate'],
+                    );
+                } catch (OptimisticLockException) {
+                    $this->addFlash('error', $this->t('centre_teachers.substitution.flash.conflict'));
+
+                    return $this->redirectToRoute('app_admin_centres_year_rollover', ['centreId' => $centreId]);
+                }
 
                 $offer = $result['offer'];
                 $this->addFlash('success', $this->translator->trans('year.rollover.done', [
@@ -487,11 +496,13 @@ class EducationalCentreController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $previous = $centre->getActiveAcademicYear();
-        $ended    = $previous !== null && $previous !== $year ? $this->replacement->endAll($previous) : 0;
+        try {
+            $ended = $this->replacement->activateYear($centre, $year);
+        } catch (OptimisticLockException) {
+            $this->addFlash('error', $this->t('centre_teachers.substitution.flash.conflict'));
 
-        $centre->setActiveAcademicYear($year);
-        $this->em->flush();
+            return $this->redirectToRoute('app_admin_centres_edit', ['id' => $centreId]);
+        }
 
         $this->addFlash('success', $this->t('year.flash.activated'));
         if ($ended > 0) {

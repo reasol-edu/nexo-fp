@@ -232,7 +232,7 @@ class TeacherController extends AbstractController
 
         try {
             // Junto con el borrado: si no se puede eliminar, sus sustituciones siguen como estaban.
-            $this->em->wrapInTransaction(function () use ($teacher): void {
+            $this->replacement->atomically(function () use ($teacher): void {
                 $this->replacement->endForLeaver($teacher);
                 $this->em->remove($teacher);
             });

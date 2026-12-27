@@ -29,6 +29,7 @@ use App\Service\PdfService;
 use App\Service\PositionSnapshot;
 use App\Service\StayNotifier;
 use App\Service\StayRealtimeNotifier;
+use App\Service\TeacherReplacement;
 use App\Service\TenantContext;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
@@ -76,6 +77,7 @@ class StayController extends AbstractController
         #[Target('training_position')]
         private readonly WorkflowInterface $trainingPositionWorkflow,
         private readonly PositionSnapshot $snapshots,
+        private readonly TeacherReplacement $replacement,
     ) {}
 
     #[Route('', name: 'app_stays_index')]
@@ -832,6 +834,7 @@ class StayController extends AbstractController
         $request->getSession()->set(self::UNDO_POSITION_SESSION_KEY, [
             'stay'     => $id,
             'at'       => $this->clock->now()->getTimestamp(),
+            'position' => $positionId,
             'snapshot' => $this->snapshots->capture($position),
         ]);
 
@@ -884,9 +887,10 @@ class StayController extends AbstractController
             return $this->redirectToRoute('app_stays_show', ['id' => $id]);
         }
 
-        /** @var array{snapshot: array<string, mixed>} $undo */
+        /** @var array{position?: string, snapshot: array<string, mixed>} $undo */
         $position = $this->snapshots->restore($stay, $undo['snapshot']);
         $this->em->persist($position);
+        $this->replacement->positionRestored($undo['position'] ?? '', $position);
         $this->em->flush();
         $this->realtime->publishStayChanged($stay);
 

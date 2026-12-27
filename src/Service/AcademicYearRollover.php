@@ -79,10 +79,24 @@ final class AcademicYearRollover
         bool $copyTeachers,
         bool $activate,
     ): array {
+        // Todo o nada: si algo falla, las sustituciones del curso actual siguen en marcha.
+        return $this->replacement->atomically(fn (): array => $this->doRollOver($source, $name, $copyOffer, $options, $copyTeachers, $activate));
+    }
+
+    /**
+     * @return array{year: AcademicYear, offer: array{families: int, programmes: int, levels: int, groups: int, missing_teachers: list<string>}|null, teachers: int}
+     */
+    private function doRollOver(
+        AcademicYear $source,
+        string $name,
+        bool $copyOffer,
+        ImportOptions $options,
+        bool $copyTeachers,
+        bool $activate,
+    ): array {
         // Antes de copiar la oferta, para que el curso nuevo lleve a los titulares y no a quienes les sustituyen.
-        $active = $source->getEducationalCentre()->getActiveAcademicYear();
-        if ($activate && $active !== null) {
-            $this->replacement->endAll($active);
+        if ($activate) {
+            $this->replacement->leaveActiveYear($source->getEducationalCentre());
         }
 
         $year = (new AcademicYear())

@@ -24,6 +24,7 @@ use App\Service\TeacherReplacement;
 use App\Service\TeacherReplacementException;
 use App\Service\TenantContext;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\OptimisticLockException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -444,14 +445,22 @@ class CentreTeacherController extends AbstractController
 
         $year = $centre->getActiveAcademicYear();
         if ($year !== null && $year->getTeachers()->contains($teacher)) {
-            foreach ($this->replacement->endForLeaver($teacher, $year) as $ended) {
+            try {
+                $ended = $this->replacement->atomically(function () use ($teacher, $year): array {
+                    $ended = $this->replacement->endForLeaver($teacher, $year);
+                    $year->removeTeacher($teacher);
+
+                    return $ended;
+                });
+            } catch (OptimisticLockException) {
+                return $this->conflict($centreId);
+            }
+            foreach ($ended as $substitution) {
                 $this->addFlash('success', $this->t(
-                    $ended->getSubstitute() === $teacher ? 'centre_teachers.substitution.flash.ended' : 'centre_teachers.substitution.flash.permanent',
-                    self::names($ended),
+                    $substitution->getSubstitute() === $teacher ? 'centre_teachers.substitution.flash.ended' : 'centre_teachers.substitution.flash.permanent',
+                    self::names($substitution),
                 ));
             }
-            $year->removeTeacher($teacher);
-            $this->em->flush();
         }
 
         $this->addFlash('success', $this->t('centre_teachers.flash.removed'));
@@ -493,6 +502,8 @@ class CentreTeacherController extends AbstractController
                 ]);
             } catch (TeacherReplacementException $e) {
                 $error = $this->t($e->getMessage(), $e->parameters());
+            } catch (OptimisticLockException) {
+                return $this->conflict($centreId);
             }
         }
 
@@ -526,10 +537,22 @@ class CentreTeacherController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        $this->replacement->end($substitution);
+        try {
+            $this->replacement->end($substitution);
+        } catch (OptimisticLockException) {
+            return $this->conflict($centreId);
+        }
         $this->addFlash('success', $this->t('centre_teachers.substitution.flash.ended', self::names($substitution)));
 
         return $this->redirectToRoute('app_admin_centre_teachers_index', ['centreId' => $centre->getId()]);
+    }
+
+    /** Alguien ha guardado a la vez uno de los puestos que cambian de tutor. */
+    private function conflict(string $centreId): Response
+    {
+        $this->addFlash('error', $this->t('centre_teachers.substitution.flash.conflict'));
+
+        return $this->redirectToRoute('app_admin_centre_teachers_index', ['centreId' => $centreId]);
     }
 
     /** @return array{EducationalCentre, TeacherSubstitution} */

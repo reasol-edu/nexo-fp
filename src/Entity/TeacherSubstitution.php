@@ -45,15 +45,15 @@ class TeacherSubstitution
     private ?\DateTimeImmutable $endedOn = null;
 
     /**
-     * Lo que recibió el sustituto/a: clave («tutor:<grupo>», «position:<puesto>»…) → horas dualizadas que ya tenía por
-     * su cuenta (solo en las claves de horas; en las demás, 0).
+     * Lo que recibió el sustituto/a, por clave («tutor:<grupo>», «position:<puesto>»…). En las horas dualizadas, cuántas
+     * recibió (`received`) y cuántas tenía por su cuenta (`own`); en lo demás, nada.
      *
-     * @var array<string, int>
+     * @var array<string, array{own?: int, received?: int}>
      */
     #[ORM\Column(type: Types::JSON)]
     private array $inherited;
 
-    /** @param array<string, int> $inherited */
+    /** @param array<string, array{own?: int, received?: int}> $inherited */
     public function __construct(
         AcademicYear $academicYear,
         Teacher $replaced,
@@ -110,15 +110,34 @@ class TeacherSubstitution
         return $this;
     }
 
-    /** @return array<string, int> */
+    /** @return array<string, array{own?: int, received?: int}> */
     public function getInherited(): array
     {
         return $this->inherited;
     }
 
-    public function addInherited(string $key): static
+    public function hasInherited(string $key): bool
     {
-        $this->inherited += [$key => 0];
+        return isset($this->inherited[$key]);
+    }
+
+    /** Las horas dualizadas que recibió por esa clave. */
+    public function getReceivedHours(string $key): int
+    {
+        return $this->inherited[$key]['received'] ?? 0;
+    }
+
+    /** @param array{own?: int, received?: int} $hours */
+    public function setInherited(string $key, array $hours = []): static
+    {
+        $this->inherited[$key] = $hours;
+
+        return $this;
+    }
+
+    public function forgetInherited(string $key): static
+    {
+        unset($this->inherited[$key]);
 
         return $this;
     }

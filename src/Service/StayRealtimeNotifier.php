@@ -42,7 +42,8 @@ final class StayRealtimeNotifier
         return 'stay/' . $id;
     }
 
-    public function publishStayChanged(Stay $stay): void
+    /** @param Stay|string $stay la estancia o su id (RFC 4122) */
+    public function publishStayChanged(Stay|string $stay): void
     {
         try {
             $this->hub->publish(new Update(
