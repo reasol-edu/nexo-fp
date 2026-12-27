@@ -419,6 +419,10 @@ User=nexofp
 Group=nexofp
 WorkingDirectory=/opt/nexo-fp
 ExecStart=/opt/nexo-fp/nexo-worker.sh
+# El php-cli de FrankenPHP se cae al recibir una señal, y cortaría lo que el worker esté haciendo: se le
+# pide que termine con messenger:stop-workers y se le espera. update-ubuntu.sh añade esta misma línea a
+# las instalaciones anteriores: si la cambias, cámbiala también allí y en el manual (capítulo 32).
+ExecStop=-/bin/bash -c 'if [[ -n "$$MAINPID" ]]; then /opt/nexo-fp/frankenphp php-cli /opt/nexo-fp/app/bin/console messenger:stop-workers --quiet && timeout 45 tail --pid="$$MAINPID" -f /dev/null; fi'
 Restart=always
 RestartSec=10
 TimeoutStopSec=60

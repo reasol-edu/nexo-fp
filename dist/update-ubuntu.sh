@@ -178,6 +178,23 @@ verify_file "$TMP_FILE" "$SUMS_FILE" "$TARBALL_NAME" \
     || die "La suma de ${TARBALL_NAME} no coincide con la publicada: la descarga está corrupta o ha sido manipulada. No se ha tocado la instalación."
 ok "Suma de verificación correcta"
 
+# ── parada ordenada del worker ────────────────────────────────────────────────
+# Las instalaciones anteriores a la 2.25.1 paran el worker con una señal, y el php-cli de
+# FrankenPHP se cae al recibirla, cortando lo que esté haciendo. Se añade a su servicio la
+# misma línea ExecStop que ya trae install-ubuntu.sh (ver allí el porqué), antes de pararlo:
+# systemd la aplica desde esta misma actualización.
+if ! systemctl cat nexo-fp-worker 2> /dev/null | grep 'messenger:stop-workers' > /dev/null; then
+    step "Configurando la parada ordenada del worker"
+    mkdir -p /etc/systemd/system/nexo-fp-worker.service.d
+    cat > /etc/systemd/system/nexo-fp-worker.service.d/parada-ordenada.conf << 'UNIT'
+# Añadido por update-ubuntu.sh
+[Service]
+ExecStop=-/bin/bash -c 'if [[ -n "$$MAINPID" ]]; then /opt/nexo-fp/frankenphp php-cli /opt/nexo-fp/app/bin/console messenger:stop-workers --quiet && timeout 45 tail --pid="$$MAINPID" -f /dev/null; fi'
+UNIT
+    systemctl daemon-reload
+    ok "Servicio nexo-fp-worker actualizado"
+fi
+
 # ── parar, extraer y arrancar ─────────────────────────────────────────────────
 step "Deteniendo los servicios"
 systemctl stop nexo-fp-worker nexo-fp

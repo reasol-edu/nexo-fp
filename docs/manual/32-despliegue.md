@@ -822,6 +822,8 @@ User=nexofp
 Group=nexofp
 WorkingDirectory=/opt/nexo-fp
 ExecStart=/opt/nexo-fp/nexo-worker.sh
+# Pide al worker que termine lo que esté haciendo y le espera, en vez de cortarlo con una señal.
+ExecStop=-/bin/bash -c 'if [[ -n "$$MAINPID" ]]; then /opt/nexo-fp/frankenphp php-cli /opt/nexo-fp/app/bin/console messenger:stop-workers --quiet && timeout 45 tail --pid="$$MAINPID" -f /dev/null; fi'
 Restart=always
 RestartSec=10
 TimeoutStopSec=60
