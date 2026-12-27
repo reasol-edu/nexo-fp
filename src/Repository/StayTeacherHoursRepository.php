@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Entity\AcademicYear;
 use App\Entity\Group;
 use App\Entity\Stay;
 use App\Entity\StayTeacherHours;
 use App\Entity\Teacher;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -67,6 +69,33 @@ class StayTeacherHoursRepository extends ServiceEntityRepository
         }
 
         return $byGroup;
+    }
+
+    /**
+     * Horas dualizadas de un docente en las estancias del curso que terminan ese día o después.
+     *
+     * @return list<StayTeacherHours>
+     */
+    public function findByTeacherInStaysEndingFrom(Teacher $teacher, AcademicYear $year, \DateTimeImmutable $day): array
+    {
+        /** @var list<StayTeacherHours> $rows */
+        $rows = $this->createQueryBuilder('h')
+            ->addSelect('s', 'g')
+            ->join('h.stay', 's')
+            ->join('h.group', 'g')
+            ->where('h.teacher = :teacher')
+            ->andWhere('s.academicYear = :year')
+            ->andWhere('s.endDate >= :day')
+            ->andWhere('h.hours > 0')
+            ->setParameter('teacher', $teacher->getId(), 'uuid')
+            ->setParameter('year', $year->getId(), 'uuid')
+            ->setParameter('day', $day, Types::DATE_IMMUTABLE)
+            ->orderBy('s.startDate', 'ASC')
+            ->addOrderBy('g.name', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $rows;
     }
 
     public function findOne(Stay $stay, Group $group, Teacher $teacher): ?StayTeacherHours

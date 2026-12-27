@@ -96,7 +96,7 @@ Las celdas con ✅ indican acceso completo; ❌, sin acceso. Cuando el acceso es
 | Acción | ADM | ED | JFP | CFD | DE | TG | D |
 |--------|:---:|:--:|:---:|:---:|:--:|:--:|:-:|
 | Acceder a la sección | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Gestionar docentes del curso | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Gestionar docentes del curso y sus sustituciones | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Gestionar estudiantes | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Gestionar oferta formativa¹ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Crear y activar cursos académicos | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |

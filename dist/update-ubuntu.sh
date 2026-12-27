@@ -179,7 +179,7 @@ verify_file "$TMP_FILE" "$SUMS_FILE" "$TARBALL_NAME" \
 ok "Suma de verificación correcta"
 
 # ── parada ordenada del worker ────────────────────────────────────────────────
-# Las instalaciones anteriores a la 2.25.1 paran el worker con una señal, y el php-cli de
+# Las instalaciones anteriores a la 2.26.0 paran el worker con una señal, y el php-cli de
 # FrankenPHP se cae al recibirla, cortando lo que esté haciendo. Se añade a su servicio la
 # misma línea ExecStop que ya trae install-ubuntu.sh (ver allí el porqué), antes de pararlo:
 # systemd la aplica desde esta misma actualización.

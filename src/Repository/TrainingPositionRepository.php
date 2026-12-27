@@ -180,6 +180,35 @@ class TrainingPositionRepository extends ServiceEntityRepository
     }
 
     /**
+     * Puestos que tutoriza un docente en las estancias del curso que terminan ese día o después, con lo que hace falta
+     * para nombrarlos.
+     *
+     * @return list<TrainingPosition>
+     */
+    public function findByTutorInStaysEndingFrom(Teacher $tutor, AcademicYear $year, \DateTimeImmutable $day): array
+    {
+        /** @var list<TrainingPosition> $positions */
+        $positions = $this->createQueryBuilder('tp')
+            ->addSelect('s', 'st', 'wc', 'co')
+            ->join('tp.stay', 's')
+            ->leftJoin('tp.student', 'st')
+            ->leftJoin('tp.workcenter', 'wc')
+            ->leftJoin('wc.company', 'co')
+            ->where('tp.academicTutor = :tutor')
+            ->andWhere('s.academicYear = :year')
+            ->andWhere('s.endDate >= :day')
+            ->setParameter('tutor', $tutor->getId(), 'uuid')
+            ->setParameter('year', $year->getId(), 'uuid')
+            ->setParameter('day', $day, Types::DATE_IMMUTABLE)
+            ->orderBy('s.startDate', 'ASC')
+            ->addOrderBy('co.name', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $positions;
+    }
+
+    /**
      * Puestos sin firmar con estudiante asignado cuyo tutor académico es el
      * docente dado y cuya estancia termina dentro del intervalo (ambos incluidos).
      *

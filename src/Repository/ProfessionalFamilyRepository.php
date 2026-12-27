@@ -52,6 +52,26 @@ class ProfessionalFamilyRepository extends ServiceEntityRepository
         return $qb->getQuery();
     }
 
+    /**
+     * Familias del curso que dirige el docente.
+     *
+     * @return list<ProfessionalFamily>
+     */
+    public function findByYearAndHead(AcademicYear $year, Teacher $head): array
+    {
+        /** @var list<ProfessionalFamily> $families */
+        $families = $this->createQueryBuilder('pf')
+            ->where('pf.academicYear = :year')
+            ->andWhere('pf.head = :head')
+            ->setParameter('year', $year->getId(), 'uuid')
+            ->setParameter('head', $head->getId(), 'uuid')
+            ->orderBy('pf.name', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $families;
+    }
+
     public function findByYearAndId(AcademicYear $year, string $id): ?ProfessionalFamily
     {
         return $this->createQueryBuilder('pf')

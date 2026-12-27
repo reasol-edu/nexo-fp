@@ -38,6 +38,8 @@ final class HelpLinks
         'app_educational_centre_email_log'          => ['26-control-y-registro-de-correos', 'registro-de-correos-enviados'],
         'app_admin_centre_teachers'                 => ['22-primeros-pasos', '2-anadir-los-docentes-del-curso-academico-equipo-directivo'],
         'app_admin_centre_teachers_import_assignments' => ['22-primeros-pasos', '4-asignar-tutores-y-docentes-a-los-grupos-equipo-directivo'],
+        'app_admin_centre_teachers_replace'         => ['23-centro-y-cursos', 'sustituir-a-un-docente'],
+        'app_admin_centre_teachers_substitution'    => ['23-centro-y-cursos', 'sustituir-a-un-docente'],
         'app_admin_families'                        => ['23-centro-y-cursos', 'estructurar-la-oferta-formativa'],
         'app_admin_families_import'                 => ['23-centro-y-cursos', 'exportar-e-importar-la-oferta-formativa'],
         'app_admin_students'                        => ['22-primeros-pasos', '5-dar-de-alta-a-los-estudiantes-equipo-directivo'],

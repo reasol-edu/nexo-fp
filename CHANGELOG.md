@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Sustituciones entre docentes. En «Docentes del curso», «Sustituir» pasa a otra persona lo que tenía quien se ausenta: comparte sus grupos, tutorías, coordinaciones y empresas, y recibe sus jefaturas de familia y los puestos y horas dualizadas de las estancias sin terminar. «Gestionar sustitución» muestra qué se devolverá y permite terminarla. Si el titular no vuelve, al quitarlo del curso el sustituto se queda con todo. La administración del centro no se hereda, y al activar otro curso terminan las que sigan abiertas.
+
 ### Fixed
 
 - Un centro creado entre enero y junio empieza en el curso que está en marcha, y no en el siguiente. Desde julio se crea ya el que va a empezar.

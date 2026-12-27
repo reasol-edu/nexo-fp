@@ -127,6 +127,29 @@ class ProgrammeYearRepository extends ServiceEntityRepository
         return array_map(static fn (array $r): array => ['level' => $r['level'], 'programme' => $r['programme'], 'name' => $r['name'], 'headed' => (int) $r['headed'] === 1], $rows);
     }
 
+    /**
+     * Niveles del curso cuya FP dual coordina el docente, con su enseñanza.
+     *
+     * @return list<ProgrammeYear>
+     */
+    public function findCoordinatedByTeacherInYear(AcademicYear $year, Teacher $teacher): array
+    {
+        /** @var list<ProgrammeYear> $levels */
+        $levels = $this->createQueryBuilder('py')
+            ->addSelect('p')
+            ->join('py.programme', 'p')
+            ->where('p.academicYear = :year')
+            ->andWhere(':teacher MEMBER OF py.coordinators')
+            ->setParameter('year', $year->getId(), 'uuid')
+            ->setParameter('teacher', $teacher->getId(), 'uuid')
+            ->orderBy('p.name', 'ASC')
+            ->addOrderBy('py.name', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $levels;
+    }
+
     /** Un nivel del curso por id, o null si no existe o es de otro curso. */
     public function findByAcademicYearAndId(AcademicYear $year, string $id): ?ProgrammeYear
     {

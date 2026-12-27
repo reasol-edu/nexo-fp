@@ -1,0 +1,85 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block title %}{{ 'centre_teachers.replace.title'|trans({}, 'admin') }} · {{ centre.name }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="px-6 py-8 max-w-2xl mx-auto space-y-6">
+
+    <div>
+        <div class="flex items-center gap-2 text-sm text-gray-500 mb-1 flex-wrap">
+            {% include 'components/_breadcrumb_home.html.twig' %}
+            <a href="{{ path('app_educational_centre_index') }}" class="hover:text-plum-600 transition-colors">{{ 'educational_centre'|trans({}, 'navigation') }}</a>
+            {{ ux_icon('heroicons:chevron-right', {class: 'h-4 w-4 shrink-0'}) }}
+            <a href="{{ path('app_admin_centre_teachers_index', {centreId: centre.id}) }}" class="hover:text-plum-600 transition-colors">{{ 'centre_teachers.title'|trans({}, 'admin') }}</a>
+            {{ ux_icon('heroicons:chevron-right', {class: 'h-4 w-4 shrink-0'}) }}
+        </div>
+        <h1 class="text-2xl font-bold text-gray-900">{{ 'centre_teachers.replace.title'|trans({}, 'admin') }}</h1>
+        <p class="mt-1 text-sm text-gray-500">{{ teacher.name.full }} · {{ centre.activeAcademicYear.name }}</p>
+    </div>
+
+    <form method="post" class="rounded-2xl border border-gray-200 bg-white shadow-xs px-6 py-6 space-y-5">
+        <input type="hidden" name="_token" value="{{ csrf_token('replace_centre_teacher_' ~ teacher.id) }}">
+
+        <div>
+            <label for="substitute" id="substitute-label" class="block text-sm font-medium text-gray-700 mb-1.5">
+                {{ 'centre_teachers.replace.label'|trans({'%name%': teacher.name.full}, 'admin') }}
+            </label>
+            <select id="substitute" name="substitute" required class="w-full text-sm"
+                    data-placeholder="{{ 'centre_teachers.replace.placeholder'|trans({}, 'admin')|e('html_attr') }}"
+                    data-no-results="{{ 'centre_teachers.search_empty'|trans({}, 'admin')|e('html_attr') }}"
+                    aria-labelledby="substitute-label" {# TomSelect se lleva el «for» de la etiqueta a su propio campo #}
+                    aria-describedby="substitute-help{{ error ? ' substitute-error' }}"{{ error ? ' aria-invalid="true"' }}>
+                <option value="">{{ 'centre_teachers.replace.placeholder'|trans({}, 'admin') }}</option>
+                {% for candidate in candidates %}
+                    <option value="{{ candidate.id.toRfc4122 }}" {{ candidate.id.toRfc4122 == substituteId ? 'selected' }}>{{ candidate.name.lastName }}, {{ candidate.name.firstName }}</option>
+                {% endfor %}
+            </select>
+            {% if error %}
+                <p id="substitute-error" class="mt-1.5 text-xs text-red-600">{{ error }}</p>
+            {% endif %}
+            <p id="substitute-help" class="mt-1.5 text-xs text-gray-500">{{ 'centre_teachers.replace.help'|trans({}, 'admin') }}</p>
+        </div>
+
+        <section class="rounded-xl border border-gray-200 bg-gray-50 px-5 py-4">
+            <h2 class="text-sm font-semibold text-gray-900">{{ 'centre_teachers.replace.preview'|trans({}, 'admin') }}</h2>
+            <p class="mt-0.5 mb-4 text-xs text-gray-500">{{ 'centre_teachers.replace.preview_help'|trans({'%name%': teacher.name.full}, 'admin') }}</p>
+            {% include 'admin/centre_teacher/_substitution_items.html.twig' with {
+                items: items,
+                empty: 'centre_teachers.replace.preview_empty'|trans({'%name%': teacher.name.full}, 'admin'),
+            } only %}
+        </section>
+
+        <div class="flex items-center justify-end gap-3">
+            <a href="{{ path('app_admin_centre_teachers_index', {centreId: centre.id}) }}"
+               class="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">
+                {{ 'teacher.cancel'|trans({}, 'admin') }}
+            </a>
+            <button type="submit"
+                    class="inline-flex items-center gap-2 rounded-xl bg-plum-600 px-4 py-2.5 text-sm font-semibold text-white
+                           hover:bg-plum-700 transition-colors shadow-xs">
+                {{ ux_icon('heroicons:arrows-right-left', {class: 'h-4 w-4'}) }}
+                {{ 'centre_teachers.replace.submit'|trans({}, 'admin') }}
+            </button>
+        </div>
+    </form>
+
+</div>
+
+{% include 'components/_tom_select_style.html.twig' %}
+<script type="module" nonce="{{ csp_nonce() }}">
+import TomSelect from 'tom-select';
+
+const el = document.getElementById('substitute');
+if (el && !el.tomselect) {
+    new TomSelect(el, {
+        dropdownParent: 'body',
+        create:         false,
+        maxOptions:     null,
+        placeholder:    el.dataset.placeholder,
+        render: {
+            no_results: (data, esc) => `<div class="no-results px-3 py-2 text-sm">${esc(el.dataset.noResults)}</div>`,
+        },
+    });
+}
+</script>
+{% endblock %}

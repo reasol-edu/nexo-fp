@@ -16,7 +16,8 @@ aparecer al empezar un curso.
 
 Gestión interna del centro. Reúne en un único espacio:
 
-- **Docentes del curso:** alta, baja e importación del personal adscrito al curso activo.
+- **Docentes del curso:** alta, baja, importación y [sustitución](#sustituir-a-un-docente) del personal adscrito al
+  curso activo.
 - **Estudiantes:** alta, edición, baja e importación masiva desde CSV (formato de exportación de Séneca;
   ver [Primeros pasos](22-primeros-pasos.md#formato-del-csv-de-importacion)).
 - **Oferta formativa:** estructura jerárquica completa (familias profesionales → enseñanzas → niveles →
@@ -72,6 +73,38 @@ Desde la página principal de **Oferta formativa** están disponibles dos accion
 El caso de uso habitual es **copiar la oferta de un curso al siguiente**: exporta el curso actual,
 activa el nuevo curso académico e importa el fichero.
 
+## Sustituir a un docente
+
+Cuando alguien se da de baja, quien le sustituye puede recibir de una vez todo lo que tenía asignado. Lo hacen la
+administración del centro y la global:
+
+1. Si el sustituto o sustituta aún no está en el curso, **añádelo** desde **Docentes del curso**.
+2. En la fila del docente que se ausenta, pulsa **Sustituir**.
+3. Elige quién le sustituye, revisa lo que va a recibir y pulsa **Empezar la sustitución**.
+
+![Pantalla para sustituir a un docente, con el buscador y la lista de lo que recibirá quien le sustituya](img/docente-sustituir.png)
+
+| Qué | Mientras dura la sustitución |
+|-----|------------------------------|
+| Docencia y tutoría de grupos, coordinación de FP dual y enlace con empresas | Lo tienen los dos |
+| Jefatura de familia profesional | Pasa al sustituto |
+| Puestos que tutoriza y horas dualizadas, en estancias sin terminar | Pasan al sustituto |
+| Puestos y horas de estancias ya terminadas | No cambian: conservan a quien las siguió |
+| Administración del centro | No se hereda. Si hace falta, se asigna a mano |
+
+El listado de docentes indica quién sustituye a quién. No se envía un correo por cada puesto que cambia de tutor.
+
+Cuando vuelva el titular, pulsa **Gestionar sustitución** en su fila. La pantalla muestra qué dejará de tener el
+sustituto y qué seguirá teniendo; con **Terminar sustitución**, el titular recupera lo suyo. **Los puestos que se le
+hayan asignado directamente al sustituto durante la sustitución siguen siendo suyos**: si le corresponden al titular,
+hay que cambiarlos a mano. También sigue a su nombre lo recibido de estancias que hayan terminado entretanto.
+
+- **Si el titular no va a volver**, quítalo del curso con **Quitar del curso**: el sustituto se queda con todo.
+- **Si quien se va es el sustituto**, quítalo del curso: la sustitución termina y el titular recupera lo suyo. Después
+  se puede elegir a otra persona.
+- **Al activar otro curso académico** terminan todas las sustituciones, y no se recuperan al volver al anterior.
+- Una misma persona puede sustituir a varias, pero no se puede sustituir a quien ya está sustituyendo a alguien.
+
 ## Cambio de curso académico
 
 Las **administraciones de centro y global** pueden visualizar datos de cursos académicos anteriores sin
@@ -117,6 +150,9 @@ nuevo curso (por ejemplo, «2025-2026» → «2026-2027») y crea de una vez:
 
 Opcionalmente activa el curso nuevo al terminar; si no, el curso actual sigue activo y el nuevo se puede
 revisar con el selector de curso. El alumnado **no se copia**: se importa de nuevo desde Séneca.
+
+Si hay [sustituciones](#sustituir-a-un-docente) en marcha y se activa el curso nuevo, terminan antes de copiar, así que
+el curso nuevo lleva a los titulares. Si no se activa, se copia también lo que tengan los sustitutos.
 
 ## Eliminar un curso
 

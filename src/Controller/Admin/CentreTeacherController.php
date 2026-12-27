@@ -4,19 +4,24 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
+use App\Entity\AcademicYear;
 use App\Entity\EducationalCentre;
 use App\Entity\Group;
 use App\Entity\PersonName;
 use App\Entity\Teacher;
+use App\Entity\TeacherSubstitution;
 use App\Repository\EducationalCentreRepository;
 use App\Repository\GroupRepository;
 use App\Repository\TeacherRepository;
+use App\Repository\TeacherSubstitutionRepository;
 use App\Service\CentreTeacherImporter;
 use App\Service\CsvTemplateResponse;
 use App\Service\GroupAssignmentImporter;
 use App\Service\PendingImports;
 use App\Service\TeacherFormValidator;
 use App\Service\TeacherImportRow;
+use App\Service\TeacherReplacement;
+use App\Service\TeacherReplacementException;
 use App\Service\TenantContext;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -25,6 +30,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use App\Security\Voter\EducationalCentreVoter;
+use Symfony\Component\Uid\Uuid;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route('/admin/centros/{centreId}/docentes-curso')]
@@ -42,6 +48,8 @@ class CentreTeacherController extends AbstractController
         private readonly GroupAssignmentImporter $assignmentImporter,
         private readonly TeacherFormValidator $validator,
         private readonly PendingImports $pendingImports,
+        private readonly TeacherReplacement $replacement,
+        private readonly TeacherSubstitutionRepository $substitutions,
     ) {}
 
     #[Route('', name: 'app_admin_centre_teachers_index')]
@@ -436,6 +444,12 @@ class CentreTeacherController extends AbstractController
 
         $year = $centre->getActiveAcademicYear();
         if ($year !== null && $year->getTeachers()->contains($teacher)) {
+            foreach ($this->replacement->endForLeaver($teacher, $year) as $ended) {
+                $this->addFlash('success', $this->t(
+                    $ended->getSubstitute() === $teacher ? 'centre_teachers.substitution.flash.ended' : 'centre_teachers.substitution.flash.permanent',
+                    self::names($ended),
+                ));
+            }
             $year->removeTeacher($teacher);
             $this->em->flush();
         }
@@ -443,6 +457,99 @@ class CentreTeacherController extends AbstractController
         $this->addFlash('success', $this->t('centre_teachers.flash.removed'));
 
         return $this->redirectToRoute('app_admin_centre_teachers_index', ['centreId' => $centre->getId()]);
+    }
+
+    /** Elegir quién sustituye a un docente, viendo antes lo que recibirá. */
+    #[Route('/{teacherId}/sustituir', name: 'app_admin_centre_teachers_replace')]
+    public function replace(string $centreId, string $teacherId, Request $request): Response
+    {
+        $centre = $this->requireCentreWithActiveYear($centreId);
+        $this->denyIfViewingPastYear($centre);
+        /** @var AcademicYear $year */
+        $year    = $centre->getActiveAcademicYear();
+        $teacher = $this->teachers->findByAcademicYearAndId($year, $teacherId);
+        if ($teacher === null) {
+            throw $this->createNotFoundException();
+        }
+
+        $error        = null;
+        $substituteId = $request->request->getString('substitute');
+        if ($request->isMethod('POST')) {
+            if (!$this->isCsrfTokenValid('replace_centre_teacher_' . $teacher->getId(), $request->request->getString('_token'))) {
+                throw $this->createAccessDeniedException();
+            }
+
+            $substitute = Uuid::isValid($substituteId) ? $this->teachers->findByAcademicYearAndId($year, $substituteId) : null;
+            try {
+                if ($substitute === null) {
+                    throw new TeacherReplacementException(TeacherReplacementException::INVALID_SUBSTITUTE);
+                }
+                $substitution = $this->replacement->start($teacher, $substitute, $year);
+                $this->addFlash('success', $this->t('centre_teachers.substitution.flash.started', self::names($substitution)));
+
+                return $this->redirectToRoute('app_admin_centre_teachers_substitution', [
+                    'centreId'       => $centre->getId(),
+                    'substitutionId' => $substitution->getId(),
+                ]);
+            } catch (TeacherReplacementException $e) {
+                $error = $this->t($e->getMessage(), $e->parameters());
+            }
+        }
+
+        return $this->render('admin/centre_teacher/replace.html.twig', [
+            'centre'       => $centre,
+            'teacher'      => $teacher,
+            'candidates'   => $this->replacement->candidatesFor($teacher, $year),
+            'items'        => $this->replacement->preview($teacher, $year),
+            'substituteId' => $substituteId,
+            'error'        => $error,
+        ], new Response(status: $error !== null ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+    }
+
+    #[Route('/sustituciones/{substitutionId}', name: 'app_admin_centre_teachers_substitution', methods: ['GET'])]
+    public function substitution(string $centreId, string $substitutionId): Response
+    {
+        [$centre, $substitution] = $this->requireSubstitution($centreId, $substitutionId);
+
+        return $this->render('admin/centre_teacher/substitution.html.twig', [
+            'centre'       => $centre,
+            'substitution' => $substitution,
+            'breakdown'    => $this->replacement->breakdown($substitution),
+        ]);
+    }
+
+    #[Route('/sustituciones/{substitutionId}/terminar', name: 'app_admin_centre_teachers_substitution_end', methods: ['POST'])]
+    public function endSubstitution(string $centreId, string $substitutionId, Request $request): Response
+    {
+        [$centre, $substitution] = $this->requireSubstitution($centreId, $substitutionId);
+        if (!$this->isCsrfTokenValid('end_substitution_' . $substitution->getId(), $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $this->replacement->end($substitution);
+        $this->addFlash('success', $this->t('centre_teachers.substitution.flash.ended', self::names($substitution)));
+
+        return $this->redirectToRoute('app_admin_centre_teachers_index', ['centreId' => $centre->getId()]);
+    }
+
+    /** @return array{EducationalCentre, TeacherSubstitution} */
+    private function requireSubstitution(string $centreId, string $substitutionId): array
+    {
+        $centre = $this->requireCentreWithActiveYear($centreId);
+        $this->denyIfViewingPastYear($centre);
+        /** @var AcademicYear $year */
+        $year = $centre->getActiveAcademicYear();
+
+        return [$centre, $this->substitutions->findOpenByYearAndId($year, $substitutionId) ?? throw $this->createNotFoundException()];
+    }
+
+    /** @return array<string, string> */
+    private static function names(TeacherSubstitution $substitution): array
+    {
+        return [
+            '%name%'       => $substitution->getReplaced()->getName()->full(),
+            '%substitute%' => $substitution->getSubstitute()->getName()->full(),
+        ];
     }
 
     private function requireCentre(string $centreId): EducationalCentre
@@ -474,8 +581,9 @@ class CentreTeacherController extends AbstractController
         }
     }
 
-    private function t(string $key): string
+    /** @param array<string, string> $parameters */
+    private function t(string $key, array $parameters = []): string
     {
-        return $this->translator->trans($key, [], 'admin');
+        return $this->translator->trans($key, $parameters, 'admin');
     }
 }

@@ -7,6 +7,7 @@ use App\Entity\Teacher;
 use App\Repository\TeacherRepository;
 use App\Service\ActivityLogService;
 use App\Service\TeacherFormValidator;
+use App\Service\TeacherReplacement;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -27,6 +28,7 @@ class TeacherController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly TeacherFormValidator $validator,
         private readonly ActivityLogService $activityLog,
+        private readonly TeacherReplacement $replacement,
     ) {}
 
     #[Route('', name: 'app_admin_teachers_index')]
@@ -229,8 +231,11 @@ class TeacherController extends AbstractController
         }
 
         try {
-            $this->em->remove($teacher);
-            $this->em->flush();
+            // Junto con el borrado: si no se puede eliminar, sus sustituciones siguen como estaban.
+            $this->em->wrapInTransaction(function () use ($teacher): void {
+                $this->replacement->endForLeaver($teacher);
+                $this->em->remove($teacher);
+            });
             $this->addFlash('success', $this->t('teacher.flash.deleted'));
         } catch (\Exception) {
             $this->addFlash('error', $this->t('teacher.flash.delete_error'));

@@ -9,10 +9,12 @@ use App\Pagination\Paginator;
 use App\Repository\AcademicYearRepository;
 use App\Repository\EducationalCentreRepository;
 use App\Repository\TeacherRepository;
+use App\Repository\TeacherSubstitutionRepository;
 use App\Service\AcademicYearEraser;
 use App\Service\AcademicYearRollover;
 use App\Service\ActivityLogService;
 use App\Service\ImportOptions;
+use App\Service\TeacherReplacement;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -38,6 +40,8 @@ class EducationalCentreController extends AbstractController
         private readonly AcademicYearRollover $rollover,
         private readonly AcademicYearEraser $eraser,
         private readonly ActivityLogService $activityLog,
+        private readonly TeacherReplacement $replacement,
+        private readonly TeacherSubstitutionRepository $substitutions,
     ) {}
 
     #[Route('', name: 'app_admin_centres_index')]
@@ -167,7 +171,10 @@ class EducationalCentreController extends AbstractController
             }
         }
 
+        $activeYear = $centre->getActiveAcademicYear();
+
         return $this->render('admin/educational_centre/edit.html.twig', [
+            'openSubstitutions' => $activeYear !== null ? \count($this->substitutions->findOpenByAcademicYear($activeYear)) : 0,
             'centre'         => $centre,
             'years'          => $this->years->findByCentreOrderedByName($centre),
             'errors'         => $errors,
@@ -480,10 +487,16 @@ class EducationalCentreController extends AbstractController
             throw $this->createNotFoundException();
         }
 
+        $previous = $centre->getActiveAcademicYear();
+        $ended    = $previous !== null && $previous !== $year ? $this->replacement->endAll($previous) : 0;
+
         $centre->setActiveAcademicYear($year);
         $this->em->flush();
 
         $this->addFlash('success', $this->t('year.flash.activated'));
+        if ($ended > 0) {
+            $this->addFlash('success', $this->translator->trans('year.flash.substitutions_ended', ['%count%' => $ended], 'admin'));
+        }
 
         return $this->redirectToRoute('app_admin_centres_edit', ['id' => $centreId]);
     }

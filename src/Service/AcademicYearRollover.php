@@ -20,6 +20,7 @@ final class AcademicYearRollover
         private readonly OfertaFormativaImporter $importer,
         private readonly TeacherRepository $teachers,
         private readonly EntityManagerInterface $em,
+        private readonly TeacherReplacement $replacement,
     ) {}
 
     /**
@@ -78,6 +79,12 @@ final class AcademicYearRollover
         bool $copyTeachers,
         bool $activate,
     ): array {
+        // Antes de copiar la oferta, para que el curso nuevo lleve a los titulares y no a quienes les sustituyen.
+        $active = $source->getEducationalCentre()->getActiveAcademicYear();
+        if ($activate && $active !== null) {
+            $this->replacement->endAll($active);
+        }
+
         $year = (new AcademicYear())
             ->setName($name)
             ->setEducationalCentre($source->getEducationalCentre());

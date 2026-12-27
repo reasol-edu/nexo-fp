@@ -28,6 +28,11 @@ Core entities in `src/Entity/`:
   (inclusive). `acceptsStudent()` / `isReservedAgainst()` hold the compatibility rules. **Overlapping stays/positions
   in time are legitimate by design** — a teaching can run several overlapping stays because not
   every stay includes every student in a group. Never propose overlap validation.
+- **`TeacherSubstitution`** — a teacher covering for another within one year. `TeacherReplacement` copies what several
+  people can share (groups, tutorships, coordination, company liaison) and moves what only one can hold (family head,
+  positions, dual hours; the last two only in unfinished stays), recording it in `inherited` so ending gives back
+  exactly that. No chains. Anything new that links a teacher to a year must be added to its `assignmentsOf()`, `give()`
+  and `finish()`, and to `TeacherRepository::findConnectedIdsForYear()`.
 - **`Comment`** — free-text notes attached to domain objects.
 - **`ActivityLog`** — audit trail of user actions (see EventSubscriber below).
 - **`SettingDefinition`** / **`SettingType`** / **`GlobalSettingValue`** / **`CentreSettingValue`**

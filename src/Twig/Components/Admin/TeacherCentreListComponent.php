@@ -6,8 +6,10 @@ namespace App\Twig\Components\Admin;
 
 use App\Entity\EducationalCentre;
 use App\Entity\Teacher;
+use App\Entity\TeacherSubstitution;
 use App\Pagination\Paginator;
 use App\Repository\TeacherRepository;
+use App\Repository\TeacherSubstitutionRepository;
 use App\Security\Voter\EducationalCentreVoter;
 use App\Service\AppSettings;
 use App\Service\TenantContext;
@@ -35,6 +37,7 @@ class TeacherCentreListComponent extends AbstractController
 
     public function __construct(
         private readonly TeacherRepository $teachers,
+        private readonly TeacherSubstitutionRepository $substitutions,
         private readonly AppSettings $appSettings,
         private readonly TenantContext $tenantContext,
     ) {}
@@ -68,6 +71,23 @@ class TeacherCentreListComponent extends AbstractController
             max(1, $this->page),
             (int) $this->appSettings->get('page.size'),
         );
+    }
+
+    /**
+     * Las sustituciones en curso, por el id de cada uno de sus docentes.
+     *
+     * @return array{replaced: array<string, TeacherSubstitution>, substitute: array<string, list<TeacherSubstitution>>}
+     */
+    public function getSubstitutions(): array
+    {
+        $result = ['replaced' => [], 'substitute' => []];
+        $year   = $this->tenantContext->getViewYear($this->centre);
+        foreach ($year !== null ? $this->substitutions->findOpenByAcademicYear($year) : [] as $substitution) {
+            $result['replaced'][$substitution->getReplaced()->getId()->toRfc4122()]       = $substitution;
+            $result['substitute'][$substitution->getSubstitute()->getId()->toRfc4122()][] = $substitution;
+        }
+
+        return $result;
     }
 
     #[LiveAction]

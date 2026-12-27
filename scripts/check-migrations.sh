@@ -184,12 +184,13 @@ check_levels_migration() {
   check_workers_migration "$kind"
 
   check_counts
+  check_substitution
   check_erase
 
   # SQLite guarda los ids como CHAR(36) y el mapeo del ORM espera BLOB: siempre hay diferencias de tipo, sin interés.
   [ "$kind" = sq ] && return
   echo "▸ diferencias esquema migrado ↔ mapeo del ORM (en las tablas de esta versión):"
-  local diff; diff="$(php -d memory_limit=1G bin/console doctrine:schema:update --dump-sql 2>&1 | grep -iE "programme_year_coordinator|stay_programme_year|stay_programme\b|programme_coordinator|\bworker\b|force_password_change|calendar_feed|totp|backup_codes|setting_image|\bchoices\b|setting_value.*LONGTEXT|setting_value.*TEXT" || true)"
+  local diff; diff="$(php -d memory_limit=1G bin/console doctrine:schema:update --dump-sql 2>&1 | grep -iE "programme_year_coordinator|stay_programme_year|stay_programme\b|programme_coordinator|\bworker\b|force_password_change|calendar_feed|teacher_substitution|totp|backup_codes|setting_image|\bchoices\b|setting_value.*LONGTEXT|setting_value.*TEXT" || true)"
   if [ -z "$diff" ]; then ok "sin diferencias"; else fail "diferencias de esquema:"; echo "$diff" | sed 's/^/    /'; fi
 }
 
@@ -235,6 +236,62 @@ PHP
   else
     fail "contadores a cero o error: «${out}»"
   fi
+}
+
+# Con las fixtures cargadas: sustituye al docente con más cosas asignadas por uno sin nada y termina la sustitución.
+# Sus consultas (MEMBER OF, fechas) y la columna JSON dependen del motor.
+check_substitution() {
+  echo "▸ sustitución de un docente (TeacherReplacement)"
+  local snippet; snippet="$(mktemp)"
+  cat >"$snippet" <<'PHP'
+<?php
+require getcwd().'/vendor/autoload.php';
+(new Symfony\Component\Dotenv\Dotenv())->bootEnv(getcwd().'/.env');
+$k = new App\Kernel('dev', true); $k->boot();
+$em = $k->getContainer()->get('doctrine')->getManager();
+$repo = static fn (string $entity) => $em->getRepository('App\\Entity\\'.$entity);
+$hub = new Symfony\Component\Mercure\MockHub('http://localhost', new Symfony\Component\Mercure\Jwt\StaticTokenProvider(''), static fn (): string => '');
+$service = new App\Service\TeacherReplacement(
+    $repo('TeacherSubstitution'), $repo('Teacher'), $repo('Group'), $repo('ProgrammeYear'), $repo('Company'), $repo('ProfessionalFamily'),
+    $repo('TrainingPosition'), $repo('StayTeacherHours'), new App\Service\StayRealtimeNotifier($hub), $em, new Symfony\Component\Clock\NativeClock(),
+);
+$list = static function ($teacher, $year) use ($service): array {
+    $items = array_map(static fn ($i): string => $i->kind.' '.$i->label.' '.$i->hours, $service->preview($teacher, $year));
+    sort($items);
+    return $items;
+};
+try {
+    $best = null; $most = [];
+    foreach ($repo('EducationalCentre')->findAll() as $centre) {
+        foreach ($centre->getActiveAcademicYear()?->getTeachers() ?? [] as $teacher) {
+            $items = $list($teacher, $centre->getActiveAcademicYear());
+            if (count($items) > count($most)) { $best = [$teacher, $centre->getActiveAcademicYear()]; $most = $items; }
+        }
+    }
+    [$replaced, $year] = $best;
+    $substitute = (new App\Entity\Teacher(new App\Entity\PersonName('Sustituta', 'Prueba')))->setUsername('sustituta.prueba');
+    $em->persist($substitute); $year->addTeacher($substitute); $em->flush();
+    $id = $service->start($replaced, $substitute, $year)->getId()->toRfc4122();
+    $em->clear();
+    $year = $repo('AcademicYear')->findById($year->getId()->toRfc4122());
+    $substitution = $repo('TeacherSubstitution')->findOpenByYearAndId($year, $id);
+    $received = $list($substitution->getSubstitute(), $year) === $most;
+    $connected = isset($repo('Teacher')->findConnectedIdsForYear($year)[$replaced->getId()->toRfc4122()]);
+    $service->end($substitution);
+    $em->clear();
+    $year = $repo('AcademicYear')->findById($year->getId()->toRfc4122());
+    $back  = $list($repo('Teacher')->findById($replaced->getId()->toRfc4122()), $year) === $most;
+    $empty = $list($repo('Teacher')->findById($substitute->getId()->toRfc4122()), $year) === [];
+    echo ($received && $connected && $back && $empty) ? 'OK '.count($most)."\n" : 'FALLO recibido='.(int) $received.' vinculado='.(int) $connected.' devuelto='.(int) $back.' vacío='.(int) $empty."\n";
+} catch (Throwable $e) {
+    echo 'ERROR ', get_class($e), ': ', substr($e->getMessage(), 0, 160), "\n";
+}
+PHP
+  local out; out="$(php -d memory_limit=1G "$snippet" 2>&1 | tail -1)"; rm -f "$snippet"
+  case "$out" in
+    OK*) ok "lo recibe todo y al terminar lo devuelve (${out#OK } asignaciones)" ;;
+    *)   fail "la sustitución falla: «${out}»" ;;
+  esac
 }
 
 # Con las fixtures cargadas: elimina el curso con más estancias con AcademicYearEraser y comprueba que

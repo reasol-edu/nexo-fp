@@ -161,11 +161,11 @@ Desde **Administración › Centros educativos**:
 
 En **Centro educativo › Docentes del curso**:
 
-- Añade el personal adscrito al curso activo — **antes de estructurar la oferta**.
-- Sin docentes en el curso no se pueden asignar tutores ni jefaturas.
+- Añade el personal **antes de estructurar la oferta**: sin docentes no se pueden asignar tutores ni jefaturas.
 - Importación masiva desde Séneca (perfil Dirección):
   **Personal › Personal del centro › Exportar datos** (formato CSV)
 - Los docentes nuevos se crean con autenticación **IdEA**; los existentes se añaden al curso.
+- ¿Una baja? **Sustituir** pasa sus grupos, puestos y empresas a otra persona, y al volver los recupera.
 
 ---
 

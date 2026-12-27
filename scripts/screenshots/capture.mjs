@@ -160,6 +160,14 @@ const SHOTS = [
     steps: [drill('selectFamily', 'selectProgramme'), wait(600)] },
   { name: 'docentes-importar-vista-previa', group: 'manual', out: `${M}/docentes-importar-vista-previa.png`, size: [1440, 900, 1], full: true,
     steps: [teacherImportPreview(true), wait(400)] },
+  { name: 'docente-sustituir', group: 'manual', out: `${M}/docente-sustituir.png`, size: [1100, 900, 1], full: true,
+    steps: [async ({ page }) => {
+      await page.goto(`${BASE}/admin/centros/${await centreId(page)}/docentes-curso`, { waitUntil: 'networkidle' });
+      await page.fill('input[type="search"][data-model]', 'Romero');
+      await page.waitForTimeout(1200);
+      await page.locator('tbody tr', { hasText: 'diego.romero' }).locator('a[href$="/sustituir"]').click();
+      await page.waitForSelector('#substitute + .ts-wrapper');
+    }, wait(500)] },
   { name: 'administracion', group: 'manual', out: `${M}/administracion.png`, size: [1440, 900, 1], steps: [go('/admin'), wait(800)] },
   { name: 'login', group: 'manual', out: `${M}/login.png`, size: [1440, 900, 2], anonymous: true, steps: [go('/login'), wait(600)] },
   // (releases.png es una captura de la página de releases de GitHub: se hace a mano.)

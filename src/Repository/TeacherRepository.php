@@ -279,8 +279,8 @@ class TeacherRepository extends ServiceEntityRepository implements PasswordUpgra
 
     /**
      * Docentes con alguna vinculación en el curso: imparten o tutorizan un grupo, coordinan una enseñanza,
-     * dirigen una familia, administran el centro, son docentes de enlace de una empresa del centro o son
-     * tutores duales docentes de un puesto de una estancia del curso.
+     * dirigen una familia, administran el centro, son docentes de enlace de una empresa del centro, son
+     * tutores duales docentes de un puesto de una estancia del curso o participan en una sustitución en curso.
      *
      * @return array<string, true> ids (RFC 4122) de los docentes vinculados
      */
@@ -298,6 +298,8 @@ class TeacherRepository extends ServiceEntityRepository implements PasswordUpgra
             ['SELECT t FROM App\Entity\Teacher t WHERE EXISTS(SELECT 1 FROM App\Entity\TrainingPosition tp JOIN tp.stay s WHERE tp.academicTutor = t AND s.academicYear = :year)', 'year'],
             ['SELECT t FROM App\Entity\Teacher t WHERE EXISTS(SELECT 1 FROM App\Entity\EducationalCentre c JOIN c.admins a WHERE a = t AND c = :centre)', 'centre'],
             ['SELECT t FROM App\Entity\Teacher t WHERE EXISTS(SELECT 1 FROM App\Entity\Company co JOIN co.liaisons l WHERE l = t AND co.educationalCentre = :centre)', 'centre'],
+            // A quien le sustituyen puede no quedarle nada: retirarlo del curso cerraría la sustitución sin devolvérselo.
+            ['SELECT t FROM App\Entity\Teacher t WHERE EXISTS(SELECT 1 FROM App\Entity\TeacherSubstitution ts WHERE (ts.replaced = t OR ts.substitute = t) AND ts.endedOn IS NULL AND ts.academicYear = :year)', 'year'],
         ];
 
         $ids = [];

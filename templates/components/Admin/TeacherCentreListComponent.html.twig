@@ -63,10 +63,20 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
+                    {% set substitutions = this.substitutions %}
                     {% for teacher in pagination.items %}
+                        {% set teacher_id = teacher.id.toRfc4122 %}
+                        {% set replaced_by = substitutions.replaced[teacher_id] ?? null %}
+                        {% set replaces = substitutions.substitute[teacher_id] ?? [] %}
                         <tr class="hover:bg-gray-50 transition-colors">
                             <td class="px-6 py-4">
                                 <span class="font-medium text-gray-900">{{ teacher.name.lastName }}, {{ teacher.name.firstName }}</span>
+                                {% if replaced_by %}
+                                    <span class="mt-0.5 block text-xs text-amber-700">{{ 'centre_teachers.substitution.replaced_by'|trans({'%name%': replaced_by.substitute.name.full, '%date%': replaced_by.startedOn|date('d/m/Y')}, 'admin') }}</span>
+                                {% endif %}
+                                {% for substitution in replaces %}
+                                    <span class="mt-0.5 block text-xs text-gray-500">{{ 'centre_teachers.substitution.replaces'|trans({'%name%': substitution.replaced.name.full, '%date%': substitution.startedOn|date('d/m/Y')}, 'admin') }}</span>
+                                {% endfor %}
                             </td>
                             <td class="px-6 py-4 font-mono text-xs text-gray-600 hidden sm:table-cell">{{ teacher.username }}</td>
                             <td class="px-6 py-4 text-xs text-gray-500 hidden md:table-cell">{{ teacher.email ?? '—' }}</td>
@@ -103,10 +113,30 @@
                                         {{ ux_icon('heroicons:user-group', {class: 'h-3.5 w-3.5'}) }}
                                         {{ 'centre_teachers.action.edit_groups'|trans({}, 'admin') }}
                                     </a>
+                                    {% if replaced_by %}
+                                        <a href="{{ path('app_admin_centre_teachers_substitution', {centreId: centre.id, substitutionId: replaced_by.id}) }}"
+                                           class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-amber-300 px-3 py-1.5 text-xs font-medium
+                                                  text-amber-700 hover:bg-amber-50 transition-colors">
+                                            {{ ux_icon('heroicons:arrows-right-left', {class: 'h-3.5 w-3.5'}) }}
+                                            {{ 'centre_teachers.action.manage_substitution'|trans({}, 'admin') }}
+                                        </a>
+                                    {% elseif replaces is empty %}
+                                        <a href="{{ path('app_admin_centre_teachers_replace', {centreId: centre.id, teacherId: teacher.id}) }}"
+                                           class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium
+                                                  text-gray-700 hover:bg-gray-50 hover:border-gray-300 transition-colors">
+                                            {{ ux_icon('heroicons:arrows-right-left', {class: 'h-3.5 w-3.5'}) }}
+                                            {{ 'centre_teachers.action.replace'|trans({}, 'admin') }}
+                                        </a>
+                                    {% endif %}
+                                    {% set remove_confirm = replaced_by
+                                        ? 'centre_teachers.remove_confirm_replaced'|trans({'%name%': teacher.name.full, '%substitute%': replaced_by.substitute.name.full}, 'admin')
+                                        : (replaces is not empty
+                                            ? 'centre_teachers.remove_confirm_substitute'|trans({'%name%': replaces|map(s => s.replaced.name.full)|join(', '), '%substitute%': teacher.name.full}, 'admin')
+                                            : 'centre_teachers.remove_confirm'|trans({}, 'admin')) %}
                                     <form method="post"
                                           action="{{ path('app_admin_centre_teachers_remove', {centreId: centre.id, teacherId: teacher.id}) }}"
                                           class="js-confirm-form"
-                                          data-confirm="{{ 'centre_teachers.remove_confirm'|trans({}, 'admin')|e('html_attr') }}">
+                                          data-confirm="{{ remove_confirm|e('html_attr') }}">
                                         <input type="hidden" name="_token" value="{{ csrf_token('remove_centre_teacher_' ~ teacher.id) }}">
                                         <button type="submit"
                                                 class="js-confirm-trigger inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium

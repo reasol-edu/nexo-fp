@@ -156,6 +156,26 @@ class CompanyRepository extends ServiceEntityRepository
             ->getOneOrNullResult();
     }
 
+    /**
+     * Empresas del centro de las que el docente es enlace.
+     *
+     * @return list<Company>
+     */
+    public function findByCentreAndLiaison(EducationalCentre $centre, Teacher $teacher): array
+    {
+        /** @var list<Company> $companies */
+        $companies = $this->createQueryBuilder('c')
+            ->where('c.educationalCentre = :centre')
+            ->andWhere(':teacher MEMBER OF c.liaisons')
+            ->setParameter('centre', $centre->getId(), 'uuid')
+            ->setParameter('teacher', $teacher->getId(), 'uuid')
+            ->orderBy('c.name', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $companies;
+    }
+
     public function hasLiaisonInCentre(Teacher $teacher, EducationalCentre $centre): bool
     {
         return (int) $this->createQueryBuilder('c')

@@ -159,7 +159,7 @@ Si se prefiere un disparo externo (o para una ejecución puntual), puede lanzars
     de su imagen base: ninguno se actualiza con el PHP del sistema. Cuando PHP publica un parche de
     seguridad, se incorpora en una versión nueva de Nexo FP, y hay que instalarla (en Docker, con
     `docker compose pull`). Los últimos parches de PHP, del 17 de diciembre de 2026, corrigen varios fallos
-    críticos y están incluidos desde la versión **2.25.1** (PHP 8.6.1 en los binarios, 8.4.29 en la imagen
+    críticos y están incluidos desde la versión **2.26.0** (PHP 8.6.1 en los binarios, 8.4.29 en la imagen
     Docker). En Plesk o en cualquier instalación con el PHP del sistema, actualiza PHP a la 8.4.29 o posterior
     (8.5.14 o posterior en 8.5, 8.6.1 o posterior en 8.6).
 

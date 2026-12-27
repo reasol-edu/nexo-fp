@@ -48,6 +48,50 @@ class GroupRepository extends ServiceEntityRepository
     }
 
     /**
+     * Grupos del curso en los que el docente imparte clase, con su nivel y su enseñanza.
+     *
+     * @return list<Group>
+     */
+    public function findWithTeacherInYear(AcademicYear $year, Teacher $teacher): array
+    {
+        return $this->findByMemberInYear('teachers', $year, $teacher);
+    }
+
+    /**
+     * Grupos del curso que el docente tutoriza, con su nivel y su enseñanza.
+     *
+     * @return list<Group>
+     */
+    public function findTutoredByTeacherInYear(AcademicYear $year, Teacher $teacher): array
+    {
+        return $this->findByMemberInYear('tutors', $year, $teacher);
+    }
+
+    /**
+     * @param 'teachers'|'tutors' $collection
+     *
+     * @return list<Group>
+     */
+    private function findByMemberInYear(string $collection, AcademicYear $year, Teacher $teacher): array
+    {
+        /** @var list<Group> $groups */
+        $groups = $this->createQueryBuilder('g')
+            ->addSelect('py', 'pr')
+            ->join('g.programmeYear', 'py')
+            ->join('py.programme', 'pr')
+            ->where('pr.academicYear = :year')
+            ->andWhere(':teacher MEMBER OF g.' . $collection)
+            ->setParameter('year', $year->getId(), 'uuid')
+            ->setParameter('teacher', $teacher->getId(), 'uuid')
+            ->orderBy('pr.name', 'ASC')
+            ->addOrderBy('g.name', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $groups;
+    }
+
+    /**
      * Number of groups per level, keyed by level UUID (RFC4122). Single grouped query.
      *
      * @param  ProgrammeYear[] $levels

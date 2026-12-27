@@ -828,6 +828,37 @@ const TESTS = [
     },
   },
   {
+    name: 'sustituir a un docente: se elige, recibe lo suyo y al terminar lo devuelve',
+    run: async (page) => {
+      const list = `${BASE}/admin/centros/${await centreId(page)}/docentes-curso`;
+      const row = page.locator('tbody tr', { hasText: 'diego.romero' });
+      const search = async () => {
+        await page.goto(list, { waitUntil: 'networkidle' });
+        await page.fill('input[type="search"][data-model]', 'Romero');
+        await page.waitForTimeout(1200);
+      };
+      await search();
+      await row.locator('a[href$="/sustituir"]').click();
+      await page.waitForSelector('#substitute + .ts-wrapper');
+      await auditA11y(page, 'sustituir-docente', async () => {});
+      await page.locator('.ts-control').click();
+      await page.locator('.ts-dropdown .option[data-value]:not([data-value=""])').first().click();
+      await submitWith(page, page.locator('main button[type="submit"]'));
+      assert((await page.locator('[data-testid="substitution-returned"] li').count()) > 0, 'el sustituto no ha recibido nada');
+      await auditA11y(page, 'gestionar-sustitucion', async () => {});
+
+      await search();
+      assert((await row.innerText()).includes('Le sustituye'), 'el listado no dice quién le sustituye');
+      await row.locator('a[href*="/sustituciones/"]').click();
+      await page.waitForLoadState('networkidle');
+      await page.locator('main .js-confirm-trigger').click();
+      const accept = page.locator('dialog button, [role="dialog"] button', { hasText: 'Terminar sustitución' });
+      await submitWith(page, accept);
+      await search();
+      assert(await row.locator('a[href$="/sustituir"]').isVisible(), 'la sustitución no ha terminado');
+    },
+  },
+  {
     name: '«Acceder como» y volver: formularios con token',
     run: async (page) => {
       await page.goto(`${BASE}/admin/docentes`, { waitUntil: 'networkidle' });
