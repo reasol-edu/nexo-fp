@@ -56,8 +56,7 @@ class CreateEducationalCentreCommand extends Command
             return Command::FAILURE;
         }
 
-        $year = (int) $this->clock->now()->format('Y');
-        $yearName = $year . '-' . ($year + 1);
+        $yearName = AcademicYear::nameForNewCentre($this->clock->now());
 
         $centre = new EducationalCentre();
         $centre->setCode($code);

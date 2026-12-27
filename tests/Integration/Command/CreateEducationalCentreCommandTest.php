@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Command;
 
 use App\Command\CreateEducationalCentreCommand;
+use App\Entity\AcademicYear;
 use App\Repository\AcademicYearRepository;
 use App\Repository\EducationalCentreRepository;
 use App\Tests\Integration\RepositoryTestCase;
@@ -92,12 +93,9 @@ class CreateEducationalCentreCommandTest extends RepositoryTestCase
         $centre = $this->centres->findByCode('41000004');
         self::assertNotNull($centre);
 
-        $year    = (int) (new \DateTimeImmutable())->format('Y');
-        $yearName = $year . '-' . ($year + 1);
-
         $activeYear = $centre->getActiveAcademicYear();
         self::assertNotNull($activeYear);
-        self::assertSame($yearName, $activeYear->getName());
+        self::assertSame(AcademicYear::nameForNewCentre(new \DateTimeImmutable()), $activeYear->getName());
     }
 
     public function testCreateCentreOutputContainsSuccessMessage(): void

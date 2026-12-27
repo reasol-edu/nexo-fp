@@ -57,16 +57,13 @@ class SetupCommand extends Command
             return Command::SUCCESS;
         }
 
-        $year     = (int) $this->clock->now()->format('Y');
-        $yearName = $year . '-' . ($year + 1);
-
         $centre = new EducationalCentre();
         $centre->setCode('23999999');
         $centre->setName('IES Test');
         $centre->setCity('Linares');
 
         $academicYear = (new AcademicYear())
-            ->setName($yearName)
+            ->setName(AcademicYear::nameForNewCentre($this->clock->now()))
             ->setEducationalCentre($centre);
 
         $centre->setActiveAcademicYear($academicYear);

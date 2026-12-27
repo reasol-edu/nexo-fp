@@ -34,6 +34,17 @@ class AcademicYear
         $this->teachers = new ArrayCollection();
     }
 
+    /**
+     * Nombre del curso con el que empieza un centro que se crea ese día: hasta junio, el que está en marcha; desde
+     * julio, cuando ya se prepara el siguiente, el que empieza ese año.
+     */
+    public static function nameForNewCentre(\DateTimeImmutable $today): string
+    {
+        $startYear = (int) $today->format('Y') - ((int) $today->format('n') < 7 ? 1 : 0);
+
+        return $startYear . '-' . ($startYear + 1);
+    }
+
     public function getId(): Uuid
     {
         return $this->id;

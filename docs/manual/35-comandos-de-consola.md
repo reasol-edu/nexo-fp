@@ -26,7 +26,7 @@ la contraseña inicial, el comando también le obliga a cambiarla en su próximo
 
 ## app:create-educational-centre
 
-Crea un nuevo centro educativo y su primer curso académico (el curso actual, calculado automáticamente).
+Crea un nuevo centro educativo y su primer curso académico: el que está en marcha o, desde julio, el que va a empezar.
 
 ```bash
 php bin/console app:create-educational-centre [<código>] [<nombre>] [<ciudad>]

@@ -75,9 +75,8 @@ class EducationalCentreController extends AbstractController
                     ->setName($values['name'])
                     ->setCity($values['city']);
 
-                $year = (int) $this->clock->now()->format('Y');
                 $academicYear = (new AcademicYear())
-                    ->setName($year . '-' . ($year + 1))
+                    ->setName(AcademicYear::nameForNewCentre($this->clock->now()))
                     ->setEducationalCentre($centre);
                 $centre->setActiveAcademicYear($academicYear);
 
