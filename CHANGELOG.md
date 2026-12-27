@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Un centro creado entre enero y junio empieza en el curso que está en marcha, y no en el siguiente. Desde julio se crea ya el que va a empezar.
+- Al parar, reiniciar o actualizar la aplicación, el proceso que envía los correos en segundo plano termina el envío que tenga entre manos antes de cerrarse. Antes se podía cortar, y ese correo llegaba más tarde o repetido. En Ubuntu Server, el script de actualización ajusta el servicio por sí solo; con Docker conviene descargar el `compose.yaml` nuevo, que da más tiempo al proceso para terminar.
+- En Linux y macOS, al cerrar la ventana en la que se ejecuta `start.sh` ya no quedan procesos de la aplicación en marcha.
+
+### Security
+
+- Los binarios descargables pasan a FrankenPHP 1.14.2, con PHP 8.6.1 (antes, PHP 8.5.12), que corrige vulnerabilidades del servidor y de PHP, algunas críticas. La imagen Docker sigue con PHP 8.4 y se reconstruye sobre la última imagen base, que ya lleva los mismos parches. En Plesk o en cualquier instalación con el PHP del sistema, actualiza PHP a la 8.4.29 o posterior (8.5.14 o posterior en 8.5).
+
 ## [2.25.0] - 2026-12-24
 
 ### Added

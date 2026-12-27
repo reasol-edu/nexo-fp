@@ -158,10 +158,10 @@ Si se prefiere un disparo externo (o para una ejecución puntual), puede lanzars
     El **binario nativo** (y el paquete de Ubuntu Server) lleva su propio PHP dentro, y la **imagen Docker** el
     de su imagen base: ninguno se actualiza con el PHP del sistema. Cuando PHP publica un parche de
     seguridad, se incorpora en una versión nueva de Nexo FP, y hay que instalarla (en Docker, con
-    `docker compose pull`). Un caso reciente es **PHP2Shell** (CVE-2026-109618 y CVE-2026-109619, de
-    octubre de 2026), que permite ejecutar código sin autenticarse: están corregidos desde la versión **2.19.1**
-    (PHP 8.5.12 en los binarios, 8.4.27 en la imagen Docker) y cambiar el `php.ini` no lo evita. En Plesk
-    o en cualquier instalación con el PHP del sistema, actualiza PHP a 8.4.27 o posterior (8.5.12 o posterior en 8.5).
+    `docker compose pull`). Los últimos parches de PHP, del 17 de diciembre de 2026, corrigen varios fallos
+    críticos y están incluidos desde la versión **2.25.1** (PHP 8.6.1 en los binarios, 8.4.29 en la imagen
+    Docker). En Plesk o en cualquier instalación con el PHP del sistema, actualiza PHP a la 8.4.29 o posterior
+    (8.5.14 o posterior en 8.5, 8.6.1 o posterior en 8.6).
 
     Si en Linux el servicio se detiene con `status=4/ILL` («instrucción ilegal») en cuanto recibe una petición,
     tienes el binario de la 2.19.1 o la 2.20.0 en una CPU sin las instrucciones SHA-NI (habitual en máquinas
